@@ -7,7 +7,10 @@ const Audio2 = (() => {
   const SCALE = [262, 294, 330, 392, 440, 523, 587, 659]; // C major pentatonic-ish
 
   function ensure() {
-    if (ctx) { if (ctx.state === "suspended") ctx.resume(); return true; }
+    if (ctx) {
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+      return true;
+    }
     try {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination);
@@ -46,7 +49,7 @@ const Audio2 = (() => {
   function startMusic() {
     if (musicTimer) return;
     musicTimer = setInterval(() => {
-      if (!ctx || muted) return;
+      if (!ctx || muted || document.hidden) return;
       step++;
       if (step % 16 === 0) tone(98, 2.4, "sine", 0.10);
       if (Math.random() < 0.72) {
