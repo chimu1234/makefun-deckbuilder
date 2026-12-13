@@ -1,4 +1,4 @@
-# Lantern Wok — Heat/Wok Hei Deckbuilder (48 cards · 140 forms · 24 relics · 6 sauce bottles · 33 customer variants · 3 archetypes · 3 acts · 18 streets · 3 bosses · 4 endings)
+# Lantern Wok — chain sauces in the Combo Pot, stoke Heat to Wok Fire, serve Appetite or lose Reputation: 48 cards (140 forms), 24 relics, 10 combos, 12 events, 3 acts, 3 bosses, 4 endings
 
 ![make.fun bounty](https://make.fun/badge/best-roguelike-deckbuilder-game-20261212-1600.svg)
 ![rank](https://make.fun/badge/best-roguelike-deckbuilder-game-20261212-1600/chimu1234/makefun-deckbuilder/rank.svg)
@@ -287,16 +287,16 @@ computed `COUNTS` the UI quotes.
  composed from Art, CardArt and Fx.
 - `game/src/audio.js` — procedural WebAudio music + SFX. No audio files.
 - `game/src/main.js` — input and flow: clicks, keys, screen transitions,
- autosave/continue, the card-picker flow, and `?shot=battle|map|reward|win`
+ autosave/continue, the card-picker flow, and `?shot=battle|map|reward|codex|boss|win`
  staging for screenshots.
-- `screenshots/` — 4 real renders (cover first): Act II elite combat vs
- Viral Queue Scalper + Picky Chess Grandpa (Heat gauge, Wok Fire climax,
- chain ×2 previews, sauce bottles, festival weather, next-intent pills,
- upgraded/X-cost/Power hand, counts footer), the 3-act snake map mid-Act-II
- with all three boss portraits and mechanics, the Madame Lantern act-clear
- reward (Dragon Lantern relic + sauce drop + upgraded 1-of-3 with reroll),
- and the Steam Baron phase-3 boss fight at Heat 9 with the Pressure Valve
- vent warning quoted in the decision strip.
+- `screenshots/` — 4 real renders (cover first): The Critic phase-3 boss
+ fight (Heat 8/10, Chili in the Combo Pot + Oil in hand = Wok Fire, exact
+ incoming/Awning math, upgraded/X-cost/Power hand, counts footer), the
+ 3-act snake map mid-Act-II with all three boss portraits and mechanics,
+ the Madame Lantern act-clear reward (Dragon Lantern relic + sauce drop +
+ upgraded 1-of-3 with reroll), and the Recipe Codex — all 48 cards grouped
+ by archetype with the 46x3+2=140 form math and one recipe in three forms.
+ The codex is a real in-game screen (title screen and top bar).
 
 All art is canvas/SVG-drawn in code and all sound is procedural — no
 external assets, no downloads, nothing to license. MIT licensed (see
