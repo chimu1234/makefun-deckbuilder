@@ -380,6 +380,7 @@
       state.screen = "map"; Audio2.coin(); refresh();
     },
     deck() { showOverlay(Render.deckOverlay(state)); },
+    codex() { showOverlay(Render.codexOverlay()); },
     help() { showOverlay(Render.helpOverlay()); },
     closeoverlay() { hideOverlay(); },
     mute() { Audio2.unlock(); Audio2.toggleMute(); refresh(); },
@@ -392,7 +393,7 @@
     ov.innerHTML = html; ov.hidden = false;
     saveGame(); // persist a just-opened picker (see pendingPick in saveGame)
     const first = ov.querySelector("[data-action='pickcard'], button, [tabindex]");
-    if (first) first.focus();
+    if (first) first.focus({ preventScroll: true });
   }
   function hideOverlay(force) {
     if (pendingPick && pendingPick.mandatory && !force) {
@@ -536,52 +537,30 @@
       state.fightsWon = 15; state.combosFired = 24; state.cardsPlayed = 168; state.turnCount = 58;
       return;
     }
-    // battle (cover): Act II mid-fight against the Queue Scalper elite +
-    // Chess Grandpa, appetites scaled for street 10.
+    // battle (cover): The Critic, phase 3, alone and huge — one boss, one
+    // system (Heat 8 + Chili in the pot, Oil in hand = Wok Fire next).
     state.screen = "map";
-    const open = Engine.reachable(state)[0];
-    Engine.travel(state, open.id);
-    if (state.screen !== "battle") { // force a battle node if the map said otherwise
-      state.at = state.map[8][0].id;
-      const bnode = state.map[9].find((n) => n.kind === "battle") || state.map[9][0];
-      bnode.kind = "battle";
-      state.map[8][0].links = [bnode.id];
-      Engine.travel(state, bnode.id);
-    }
+    state.at = state.map[16][0].id;
+    state.map[16][0].links = [state.map[17][0].id];
+    Engine.travel(state, state.map[17][0].id);
     const b = state.battle;
-    b.customers = [
-      stageCustomer("scalper", 0.62, 9, { block: 6, vuln: 2, trait: "viral", elite: true,
-        name: "Viral Queue Scalper",
-        intent: { kind: "hit", n: 15, label: "Markup!" },
-        nextIntent: { kind: "multi", n: 6, hits: 2, label: "Fake Queue" } }),
-      stageCustomer("chessGrandpa", 0.85, 9, { strength: 2, trait: "picky",
-        name: "Picky Chess Grandpa",
-        intent: { kind: "hit", n: 12, label: "Check!" },
-        nextIntent: { kind: "guard", n: 12, label: "Castled" } }),
-    ];
-    // Climax freeze-frame: Wok Fire just ignited (chili + oil spent, 8 to
-    // all), Herb is already in the pot and Citrus Glaze Wings (Sour) is in
-    // hand, so the next recipe in the chain is readable at a glance.
-    b.hand = ["wokHei+", "dragonFeast", "knifeWork", "citrusGlazeWings++", "goldenDumpling"];
-    b.energy = 3; b.maxEnergy = 3; b.block = 9; b.strength = 2; b.turn = 3; b.heat = 7;
+    b.customers = [stageCustomer("critic", 0.27, 17, { phase: 3, strength: 3, block: 10, vuln: 1,
+      intent: { kind: "hit", n: 16, label: "Withering Note" },
+      nextIntent: { kind: "multi", n: 7, hits: 3, label: "Column Inches" } })];
+    b.hand = ["wokHei++", "dragonFeast", "knifeWork", "goldenDumpling", "imperialBanquet+"];
+    b.energy = 3; b.maxEnergy = 3; b.block = 14; b.strength = 3; b.turn = 9; b.heat = 8;
     b.powers = ["knifeWork", "malaPeanuts"];
-    b.pot = ["herb"];
+    b.pot = ["chili"];
     b.combosThisTurn = 1;
     b.drawPile = state.deck.slice(0, 9); b.discard = state.deck.slice(9, 15);
-    state.log = ["Combo! WOK FIRE! — 8 satisfaction to ALL customers",
-      "Mala Hotpot → Queue Scalper (9)", "Queue Scalper slips junk into your recipe book."];
+    state.log = ["WOK FIRE! — 8 satisfaction to ALL"];
     state.fx = [];
-    state.freeze = {
-      banner: "WOK FIRE! 8 TO ALL",
-      hits: [
-        { x: 66, y: 24, text: "−8" },
-        { x: 86, y: 24, text: "−8" },
-      ],
-    };
+    state.freeze = { banner: "WOK FIRE! 8 TO ALL", hits: [{ x: 79, y: 20, text: "−8" }] };
   }
 
   Render.startScene();
   const shot = params.get("shot");
-  if (shot) { document.body.classList.add("shot-mode"); stage(shot); }
+  if (shot) { document.body.classList.add("shot-mode"); stage(shot === "codex" ? "map" : shot); }
   refresh();
+  if (shot === "codex") showOverlay(Render.codexOverlay());
 })();

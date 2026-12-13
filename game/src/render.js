@@ -223,7 +223,8 @@ const Render = (() => {
       (s.relics.length > 8 ? '<span title="' + esc(s.relics.slice(8).map((id) => RELICS[id].name).join(", ")) +
         '">+' + (s.relics.length - 8) + "</span>" : "") + "</div>" +
       '<div class="spacer"></div>' +
-      '<button class="topbtn" data-action="deck">🃏 View deck</button>' +
+       '<button class="topbtn" data-action="deck">🃏 View deck</button>' +
+      '<button class="topbtn" data-action="codex">📖 Codex</button>' +
       '<button class="topbtn" data-action="help">? How to play</button>' +
       '<button class="topbtn" data-action="mute">' + (Audio2.isMuted() ? "🔇 Sound off" : "🔊 Sound on") + "</button>";
   }
@@ -259,7 +260,7 @@ const Render = (() => {
         FI(next.missing) + " " + TAGS[next.missing].name.toUpperCase() +
         (handTags.has(next.missing) ? " in hand" : "") + " = " + I("flame") + " <b>" +
         next.combo.name + "</b> " + esc(Engine.comboText(s, next.combo)) +
-        (others ? " · +" + others + " more in hand" : "");
+        "";
     } else if (b.combosThisTurn > 0) {
       chain = "🔥 Combo fired — play 2 new flavors to chain another recipe!";
     } else {
@@ -392,7 +393,8 @@ const Render = (() => {
       '<div class="title-btns">' +
       (s.hasSave ? '<button class="bigbtn" data-action="continue">▶ Continue saved run</button>' : "") +
       '<button class="' + (s.hasSave ? "ghostbtn daily-btn" : "bigbtn") + '" data-action="start">🍜 Open the stall!</button>' +
-      '<button class="ghostbtn daily-btn" data-action="daily">📅 Daily street</button>' +
+       '<button class="ghostbtn daily-btn" data-action="daily">📅 Daily street</button>' +
+      '<button class="ghostbtn" data-action="codex">📖 Recipe codex</button>' +
       '<button class="ghostbtn" data-action="ascension" title="' + esc(ASCENSIONS[s.ascension]) +
       '">⛰️ ' + esc(ASCENSIONS[s.ascension]) + "</button></div>" +
       '<div class="seedline">Seed ' + s.seed + " · " + WEATHER[s.weather].icon + " " +
@@ -782,6 +784,44 @@ const Render = (() => {
       '<div style="text-align:center;margin-top:16px"><button class="bigbtn" data-action="closeoverlay">Close</button></div></div>');
   }
 
+
+  // Recipe codex: every card in the game, grouped by archetype, with the
+  // base/+/++ form math spelled out. This is the collection proof screen.
+  function codexOverlay() {
+    const groups = ["SEAR", "BROTH", "BANQUET", null];
+    const sections = groups.map((arch) => {
+      const ids = Object.keys(CARDS).filter((id) => (archetypeOf(id) || null) === arch);
+      if (!ids.length) return "";
+      const label = arch ? AI(arch) + " " + arch + " — " + ARCHETYPES[arch].text
+        : "Stall basics & junk";
+      const tiles = ids.map((id) => {
+        const c = cardDef(id);
+        return '<div class="codex-tile rarity-' + c.rarity + '" style="background:linear-gradient(180deg,' + (c.tag ? TAGS[c.tag].color + '33' : '#fff6df') + ',#fff6df)" title="' +
+          esc(c.name + " — " + c.text) + '"><div class="codex-cost">' +
+          (c.cost > 9 ? "✕" : c.cost) + '</div><div class="codex-art">' +
+          CardArt.cardArt(c) + '</div><div class="codex-name">' + esc(c.name) +
+          '</div><div class="codex-meta">' + (c.tag ? FI(c.tag) + " " + TAGS[c.tag].name : c.kind) +
+          " · " + c.rarity + "</div></div>";
+      }).join("");
+      return '<div class="codex-head">' + label + " (" + ids.length + ')</div>' +
+        '<div class="codex-grid">' + tiles + "</div>";
+    }).join("");
+    const formProof = ["wokHei", "wokHei+", "wokHei++"].map((id) => {
+      const c = cardDef(id);
+      return '<span class="codex-form-chip"><b>' + esc(c.name) + "</b> Deal " + c.fx.dmg + " +" + c.fx.heatDmg + "/Heat · combo +" + c.fx.comboBonus + "</span>";
+    }).join('<span class="codex-arrow">→</span>');
+    return iconize('<div class="overlay-box panel codex-box"><h2>📖 Recipe Codex — ' +
+      COUNTS.cards + " cards · " + COUNTS.forms + " obtainable forms</h2>" +
+      '<div class="deck-summary">Chain sauces in the Combo Pot, stoke Heat to Wok Fire, ' +
+      "serve Appetite before Reputation falls. Every playable recipe upgrades twice: " +
+      COUNTS.recipes + " recipes × base/+/++ + " + COUNTS.junk + " junk = " + COUNTS.forms +
+      " forms · " + COUNTS.relics + " relics · " + COUNTS.combos + " combos · " +
+      COUNTS.events + " events · " + COUNTS.acts + " acts · " + COUNTS.bosses +
+      " bosses · " + COUNTS.endings + " endings</div>" + sections +
+       '<div class="codex-forms"><span class="codex-forms-label">One recipe, three real forms:</span>' + formProof + "</div>" +
+      '<div style="text-align:center;margin-top:12px"><button class="bigbtn" data-action="closeoverlay">Back to the stall</button></div></div>');
+  }
+
   function helpOverlay() {
     return iconize('<div class="overlay-box panel"><h2>🏮 How to play Lantern Wok</h2><div class="help-body">' +
       "<p><b>Goal:</b> cross " + COUNTS.streets + " streets in " + COUNTS.acts + " acts and satisfy all " + COUNTS.bosses + " bosses — <b>Madame Lantern</b> (banks block from phase 2: burst or Sour her), <b>the Steam Baron</b> (end your turn too hot and he vents your Heat into block: spend Heat first) and <b>The Critic</b> (his intents sharpen each phase). Clearing an act boss heals 20% and drops a relic. " +
@@ -828,5 +868,5 @@ const Render = (() => {
       '<div style="text-align:center;margin-top:16px"><button class="bigbtn" data-action="closeoverlay">Back to the stall</button></div></div>');
   }
   return { startScene: Art.startScene, render, playFx: Fx.playFx, banner: Fx.banner,
-           deckOverlay, helpOverlay, cardHTML, pickOverlay, pilesOverlay };
+           deckOverlay, helpOverlay, cardHTML, pickOverlay, pilesOverlay, codexOverlay };
 })();
