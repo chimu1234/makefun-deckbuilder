@@ -202,6 +202,9 @@ const Render = (() => {
       '<div class="kindline"><span>' + kindLabel + "</span>" +
       (tag ? '<span class="tagchip" style="background:' + tag.color + '">' + tag.icon + " " + tag.name + "</span>" : "") +
       "</div>" +
+      '<div class="rarityline rarity-' + c.rarity + '">' +
+      ({ starter: "◆ Starter", common: "● Common", uncommon: "◆◆ Uncommon",
+         rare: "★★ Rare", junk: "✕ Junk" }[c.rarity] || c.rarity) + "</div>" +
       '<div class="ctext">' + esc(c.text) + "</div>" +
       (opts.key ? '<div class="keyhint">[' + opts.key + "]</div>" : "") +
       "</div>";
@@ -236,8 +239,8 @@ const Render = (() => {
     return '<div class="customer' + (targeted ? " targeted" : "") + (c.satisfied ? " satisfied" : "") +
       '" data-action="target" data-uid="' + c.uid + '" id="cust-' + c.uid + '">' +
       intentHTML(c) +
-      '<div class="face">' + faceSVG(c, c.boss ? 190 : 166) + "</div>" +
-      '<div class="reticle">🎯</div>' +
+      '<div class="face">' + faceSVG(c, c.boss ? 228 : 208) + "</div>" +
+      (targeted ? '<div class="target-tag">🎯 TARGET — serve ' + (c.hp + c.block) + " to satisfy</div>" : "") +
       '<div class="cname">' + esc(c.name) + "</div>" +
       '<div class="ctitle">' + esc(c.title) + "</div>" +
       '<div class="hpbar"><div class="fill" style="width:' + pct + '%"></div>' +
@@ -259,6 +262,109 @@ const Render = (() => {
       '<button class="topbtn" data-action="mute">' + (Audio2.isMuted() ? "🔇 Sound off" : "🔊 Sound on") + "</button>";
   }
 
+  // The Combo Pot as a physical wok at centre stage: six flavor orbs ring
+  // the rim (lit = in the pot, pulsing = its pairing flavor is in hand),
+  // and the chain pill names the exact recipe one card away.
+  function wokHTML(s) {
+    const b = s.battle;
+    const handTags = new Set(b.hand.map((id) => CARDS[id].tag).filter(Boolean));
+    const next = COMBOS
+      .map((combo) => {
+        const inPot = combo.pair.filter((t) => b.pot.includes(t));
+        const missing = combo.pair.find((t) => !b.pot.includes(t));
+        return inPot.length === 1 ? { combo, have: inPot[0], missing } : null;
+      })
+      .filter(Boolean)
+      .sort((a, z) => (handTags.has(z.missing) ? 1 : 0) - (handTags.has(a.missing) ? 1 : 0))[0];
+    const orbs = Object.keys(TAGS).map((t, i) => {
+      const ang = -Math.PI * (0.92 - (i / 5) * 0.84); // arc over the rim, left to right
+      const x = 50 + Math.cos(ang) * 42, y = 54 + Math.sin(ang) * 40;
+      const cls = b.pot.includes(t) ? " lit"
+        : next && next.missing === t && handTags.has(t) ? " next" : "";
+      return '<div class="orb' + cls + '" title="' + TAGS[t].name + '" style="left:' +
+        x + "%;top:" + y + '%;--orb:' + TAGS[t].color + '">' + TAGS[t].icon + "</div>";
+    }).join("");
+    let chain;
+    if (next) {
+      chain = TAGS[next.have].icon + " " + TAGS[next.have].name.toUpperCase() + " in pot + " +
+        TAGS[next.missing].icon + " " + TAGS[next.missing].name.toUpperCase() +
+        (handTags.has(next.missing) ? " in hand" : "") + " = " + next.combo.icon + " <b>" +
+        next.combo.name + "</b> " + next.combo.text;
+    } else if (b.combosThisTurn > 0) {
+      chain = "🔥 Combo fired — play 2 new flavors to chain another recipe!";
+    } else {
+      chain = "Play 2 flavors: 🌶️+🫒 <b>WOK FIRE</b> · 🌿+🍋 <b>BRIGHT BROTH</b> · 🍯+💨 <b>CARAMEL GLAZE</b>";
+    }
+    return '<div class="wok-wrap"><div class="wok-title">🍳 COMBO POT</div>' +
+      '<div class="wok"><svg viewBox="0 0 300 190" aria-label="The Combo Pot wok">' +
+      '<path class="flame f1" d="M118 188 Q104 150 126 128 Q132 152 140 140 Q148 164 138 188 Z" fill="#ff7a2e"/>' +
+      '<path class="flame f2" d="M150 190 Q136 142 158 116 Q166 146 176 132 Q186 162 172 190 Z" fill="#ffb340"/>' +
+      '<path class="flame f3" d="M182 188 Q172 154 190 134 Q196 156 204 146 Q212 168 202 188 Z" fill="#ff7a2e"/>' +
+      '<path d="M150 190 Q142 158 154 140 Q160 162 168 152 Q174 174 164 190 Z" fill="#ffe066"/>' +
+      '<rect x="6" y="66" width="42" height="13" rx="6" fill="#3a3542" transform="rotate(14 27 72)"/>' +
+      '<rect x="252" y="66" width="42" height="13" rx="6" fill="#3a3542" transform="rotate(-14 273 72)"/>' +
+      '<path d="M38 62 Q52 148 150 152 Q248 148 262 62 Q150 92 38 62 Z" fill="#3d3650"/>' +
+      '<path d="M52 84 Q72 138 150 142 Q120 128 96 104 Q70 92 52 84 Z" fill="rgba(255,255,255,.13)"/>' +
+      '<ellipse cx="150" cy="62" rx="112" ry="21" fill="#17141f"/>' +
+      '<ellipse cx="150" cy="60" rx="102" ry="17" fill="#4a2410"/>' +
+      '<ellipse cx="150" cy="59" rx="88" ry="13" fill="#7a3a14"/>' +
+      '<circle cx="112" cy="57" r="5" fill="#ffb340"/><circle cx="150" cy="63" r="4" fill="#ff8a3d"/>' +
+      '<circle cx="188" cy="56" r="5" fill="#ffd27a"/><circle cx="132" cy="64" r="3" fill="#ffe6ae"/>' +
+      '<path class="steam" d="M112 44 Q104 30 114 18 Q122 8 116 -4" fill="none" stroke="rgba(255,243,218,.75)" stroke-width="5" stroke-linecap="round"/>' +
+      '<path class="steam s2" d="M152 42 Q144 26 156 14 Q164 4 158 -6" fill="none" stroke="rgba(255,243,218,.6)" stroke-width="5" stroke-linecap="round"/>' +
+      '<path class="steam s3" d="M190 44 Q182 30 192 18 Q200 8 194 -4" fill="none" stroke="rgba(255,243,218,.75)" stroke-width="5" stroke-linecap="round"/>' +
+      "</svg>" + orbs + "</div>" +
+      '<div class="chain-pill">' + chain + "</div></div>";
+  }
+
+  // Calculable decision strip: exact incoming damage vs your Awning, and
+  // exactly how much satisfaction the target still needs. No guessing.
+  function decisionHTML(s) {
+    const b = s.battle;
+    let incoming = 0; const others = [];
+    b.customers.filter((c) => !c.satisfied).forEach((c) => {
+      const m = c.intent;
+      const per = Math.max(0, m.n + c.strength -
+        (c.weak > 0 ? Math.ceil((m.n + c.strength) * 0.25) : 0));
+      if (m.kind === "hit") incoming += per;
+      else if (m.kind === "multi") incoming += per * m.hits;
+      else if (m.kind === "junk") others.push("🗑️ +" + m.n + " junk");
+      else if (m.kind === "guard") others.push("🛡️ +" + m.n + " their block");
+      else if (m.kind === "buff") others.push("🍽️ +" + m.n + " hunger");
+      else if (m.kind === "heal") others.push("🍰 +" + m.n + " appetite");
+    });
+    const net = Math.max(0, incoming - b.block);
+    const alive = b.customers.filter((c) => !c.satisfied);
+    const t = alive[b.target] || alive[0];
+    return '<div class="decision">' +
+      '<span class="dmg-math">⚔️ INCOMING <b>' + incoming + ' dmg</b> − 🛡️ AWNING <b>' + b.block +
+      "</b> = " + (net > 0
+        ? '<b class="net-hurt">❤️ −' + net + " reputation</b> if you end turn"
+        : '<b class="net-safe">fully blocked ✓</b>') + "</span>" +
+      (t ? '<span class="serve-math">🎯 ' + esc(t.name) + ": serve <b>" + (t.hp + t.block) +
+        "</b> (" + t.hp + " appetite" + (t.block ? " + " + t.block + " block" : "") +
+        ") to satisfy</span>" : "") +
+      (others.length ? '<span class="other-math">' + others.join(" · ") + "</span>" : "") +
+      (s.log[0] ? '<span class="log-ticker">' + esc(s.log[0]) + "</span>" : "") +
+      "</div>";
+  }
+
+  // A relic as a physical card object with named rarity (reward + shop).
+  function relicCardHTML(id, opts) {
+    opts = opts || {};
+    const r = RELICS[id];
+    return '<div class="card relic-card rarity-' + r.rarity + '"' +
+      (opts.action ? ' data-action="' + opts.action + '"' : "") + ">" +
+      '<div class="relic-ribbon">🏆 ' + (opts.ribbon || "RELIC") + "</div>" +
+      '<div class="cname2">' + esc(r.name) + "</div>" +
+      '<div class="art" style="--artbg:#ffe3a8">' + r.icon + "</div>" +
+      '<div class="kindline"><span>⭐ Stall upgrade</span></div>' +
+      '<div class="rarityline rarity-' + r.rarity + '">' +
+      ({ common: "● Common relic", uncommon: "◆◆ Uncommon relic", rare: "★★ Rare relic" }[r.rarity]) +
+      "</div>" +
+      '<div class="ctext">' + esc(r.text) + "</div></div>";
+  }
+
   // ---------- screens ----------
   function titleHTML(s) {
     return '<div class="title-wrap">' +
@@ -266,6 +372,8 @@ const Render = (() => {
       '<div class="game-sub">A roguelike deckbuilder. You run a night-market food stall: ' +
       "chain flavors in the Combo Pot, read picky customers' intents, pick your street — " +
       "and win over <b>The Critic</b> before your reputation runs out.</div>" +
+      '<div class="counts-strip">30 cards · 8 relics · 9 customers · 6 combo recipes · ' +
+      "5 street events · 8 streets · 3-phase boss</div>" +
       '<div class="howto">' +
       '<div class="tip panel"><b>🔥 Stove flames = energy</b>Play dish &amp; prep cards each turn. ' +
       "Keys 1–9 play, Space ends the turn, click a customer to target them.</div>" +
@@ -284,8 +392,8 @@ const Render = (() => {
     const labels = { battle: "Customers", elite: "Elite", event: "Event", shop: "Shop", rest: "Tea break", treasure: "Treasure", boss: "THE CRITIC" };
     const pos = (n) => {
       const rowCount = s.map[n.row].length;
-      const x = rowCount === 1 ? 50 : 31 + (n.col * 38) / (rowCount - 1);
-      const y = 92 - n.row * 12;
+      const x = rowCount === 1 ? 54 : 29 + (n.col * 54) / (rowCount - 1);
+      const y = 90 - n.row * 11.2;
       return { x, y };
     };
     let links = "";
@@ -296,26 +404,33 @@ const Render = (() => {
         const live = s.at === n.id && open.includes(id);
         const walked = n.done && m.done;
         links += '<line x1="' + a.x * 10 + '" y1="' + a.y * 10 + '" x2="' + b.x * 10 + '" y2="' + b.y * 10 + '" vector-effect="non-scaling-stroke" stroke="' +
-          (live ? "#ffb340" : walked ? "#ffe6ae" : "rgba(255,243,218,.4)") + '" stroke-width="' +
-          (live ? 4 : 2.4) + '" stroke-dasharray="' + (live || walked ? "none" : "5 6") + '" stroke-linecap="round"/>';
+          (live ? "#ffb340" : walked ? "#ffd27a" : "rgba(255,243,218,.72)") + '" stroke-width="' +
+          (live ? 5 : walked ? 4 : 3) + '" stroke-dasharray="' + (live || walked ? "none" : "6 6") + '" stroke-linecap="round"/>';
       });
     });
     const nodes = s.map.flat().map((n) => {
       const p = pos(n);
       const isOpen = open.includes(n.id);
       const cls = "map-node k-" + n.kind + (isOpen ? " open" : n.done ? " done" : " locked");
+      const bossFace = n.kind === "boss"
+        ? faceSVG({ ...CUSTOMERS.critic, hp: CUSTOMERS.critic.hp, maxHp: CUSTOMERS.critic.hp, boss: true }, 96)
+        : icons[n.kind];
       return '<div class="' + cls + '" style="left:' + p.x + "%;top:" + p.y + '%"' +
         (isOpen ? ' data-action="travel" data-node="' + n.id + '"' : "") +
         ' title="' + labels[n.kind] + " — " + STREET_NAMES[n.row] + '">' +
         (s.at === n.id ? '<div class="here">🧑‍🍳</div>' : "") +
-        '<div class="disc">' + icons[n.kind] + "</div>" +
-        '<div class="nlabel">' + (n.done ? "✓ " : "") + labels[n.kind] + "</div></div>";
+        '<div class="disc">' + bossFace + "</div>" +
+        '<div class="nlabel">' + (n.done ? "✓ " : "") + labels[n.kind] +
+        (n.kind === "boss" ? '<span class="boss-sub">118 appetite · 3 phases</span>' : "") +
+        "</div></div>";
     }).join("");
     const streetLabels = STREET_NAMES.map((name, row) =>
-      '<div class="street-label" style="top:' + (92 - row * 12) + '%">' + name + "</div>").join("");
-    return '<div class="map-wrap"><div class="map-head">🗺️ Tonight\'s Streets</div>' +
-      '<div class="map-sub">Choose your next street — glowing lanterns are open. ' +
-      "Elites 📸 pay in stall upgrades; tea breaks 🍵 heal or thin your deck. The Critic waits at the end.</div>" +
+      '<div class="street-label" style="top:' + (90 - row * 11.2) + '%">' +
+      (row + 1) + " · " + name + "</div>").join("");
+    const here = s.map.flat().find((n) => n.id === s.at);
+    return '<div class="map-wrap"><div class="map-head">🗺️ Tonight\'s Streets — 8 streets to The Critic</div>' +
+      '<div class="map-sub">Street ' + ((here ? here.row : 0) + 1) + " of 8 · glowing lanterns are open. " +
+      "📸 Elites drop relics · 🍵 tea breaks heal or thin your deck · 🛒 shops · ❓ events · 🧧 treasure</div>" +
       '<div class="map-board"><svg class="links" viewBox="0 0 1000 1000" preserveAspectRatio="none">' + links + "</svg>" +
       streetLabels + nodes + "</div></div>";
   }
@@ -326,15 +441,9 @@ const Render = (() => {
     for (let i = 0; i < Math.max(b.maxEnergy, b.energy); i++) {
       flames.push('<span class="' + (i < b.energy ? "" : "off") + '">🔥</span>');
     }
-    const potTags = b.pot.length
-      ? b.pot.map((t) => '<span title="' + TAGS[t].name + '">' + TAGS[t].icon + "</span>").join(" ")
-      : '<span style="opacity:.45">🍳</span>';
-    const comboHint = b.combosThisTurn > 0 ? "Combo fired! Chain another pair!"
-      : b.pot.length ? "Add a pairing flavor to ignite!"
-      : "Play 2 flavors to ignite a combo";
     const fan = (i, n) => {
       const mid = (n - 1) / 2, off = i - mid;
-      return "transform: rotate(" + (off * 3.2) + "deg) translateY(" + Math.abs(off) * 4 + "px);z-index:" + (i + 1);
+      return "transform: rotate(" + (off * 1.6) + "deg) translateY(" + Math.abs(off) * 3 + "px);z-index:" + (i + 1);
     };
     const hand = b.hand.map((id, i) => cardHTML(id, {
       action: "play", index: i, key: i + 1, style: fan(i, b.hand.length),
@@ -342,40 +451,52 @@ const Render = (() => {
     })).join("");
     const powers = b.powers.map((id) =>
       '<span title="' + esc(CARDS[id].text) + '">' + CARDS[id].icon + " " + esc(CARDS[id].name) + "</span>").join("");
-    return '<div class="battle"><div class="arena">' +
+    // Screenshot staging may freeze one real combo moment (banner + damage
+    // numbers) so the cover shot shows the climax, not an idle board.
+    const freeze = s.freeze
+      ? '<div class="freeze-banner">' + esc(s.freeze.banner) + "</div>" +
+        s.freeze.hits.map((h) =>
+          '<div class="freeze-dmg" style="left:' + h.x + "%;top:" + h.y + '%">' +
+          esc(h.text) + "</div>").join("")
+      : "";
+    return '<div class="battle">' + freeze + '<div class="arena">' +
       '<div class="keeper" id="keeper"><div class="stall-art">' + stallSVG() + "</div>" +
       '<div class="who">You — the stall keeper</div>' +
       '<div class="sub">❤️ ' + s.hp + "/" + s.maxHp +
       (b.block ? " · 🛡️ " + b.block + " Awning" : "") +
       (b.strength ? " · 🍽️ +" + b.strength : "") + "</div>" +
       '<div class="powers">' + powers + "</div></div>" +
+      wokHTML(s) +
       '<div class="customers">' + b.customers.map((c) => customerHTML(s, c)).join("") + "</div>" +
-      "</div>" +
+      "</div>" + decisionHTML(s) +
       '<div class="controls">' +
       '<div class="sidebox"><div class="energy"><div class="flames">' + flames.join("") + "</div>" +
       '<div class="elabel">STOVE FLAMES ' + b.energy + "/" + b.maxEnergy + "</div></div>" +
-      '<div class="piles"><div class="pile">' + b.drawPile.length + "<small>DRAW PILE</small></div>" +
+      '<div class="piles"><div class="pile">' + b.drawPile.length + "<small>DRAW</small></div>" +
       '<div class="pile">' + b.discard.length + "<small>DISCARD</small></div>" +
-      '<div class="pile">' + b.exhausted.length + "<small>USED</small></div></div>" +
-      '<div class="pot"><div class="pot-title">🍳 COMBO POT</div><div class="pot-tags">' + potTags + "</div>" +
-      '<div class="pot-hint">' + comboHint + "</div></div></div>" +
-      '<div class="hand">' + (hand || '<div class="turnline">No cards in hand — end the turn.</div>') + "</div>" +
+      '<div class="pile">' + b.exhausted.length + "<small>USED</small></div></div></div>" +
+      '<div class="hand' + (b.hand.length > 5 ? " hand-many" : "") + '">' +
+      (hand || '<div class="turnline">No cards in hand — end the turn.</div>') + "</div>" +
       '<div class="endturn"><div class="turnline">Turn ' + b.turn + " · " + STREET_NAMES[b.row] + "</div>" +
       '<button class="bigbtn" data-action="endturn">End turn ⏭️</button>' +
       '<div class="turnline" style="font-size:12px;opacity:.85">Space = end turn<br>Click customer = target</div></div>' +
-      '<div class="logbox">' + s.log.map((l) => "<div>" + esc(l) + "</div>").join("") + "</div>" +
       "</div></div>";
   }
 
   function rewardHTML(s) {
     const r = s.reward;
-    return '<div class="center-wrap"><div class="center-title">🎉 Service complete!</div>' +
-      '<div class="center-sub">The queue applauds. You earned <b>🪙 ' + r.gold + " gold</b>" +
-      (r.relic ? ' and a stall upgrade: <b>' + RELICS[r.relic].icon + " " + esc(RELICS[r.relic].name) +
-        "</b> (" + esc(RELICS[r.relic].text) + ")" : "") +
-      ".<br>Choose a recipe card for your deck — or skip to keep it lean.</div>" +
+    return '<div class="center-wrap reward-wrap"><div class="center-title">🎉 Service complete! +' +
+      r.gold + ' 🪙</div>' +
+      '<div class="center-sub">The queue applauds.' +
+      (r.relic ? " The elite drops a relic for your stall — and" : "") +
+      " choose <b>1 of 3 recipe cards</b> for your deck, or skip to stay lean.</div>" +
+      '<div class="reward-row">' +
+      (r.relic ? '<div class="reward-col"><div class="reward-lab">🏆 RELIC EARNED</div>' +
+        relicCardHTML(r.relic, { ribbon: "ELITE DROP" }) + "</div>" +
+        '<div class="reward-plus">+</div>' : "") +
+      '<div class="reward-col"><div class="reward-lab">🃏 CHOOSE 1 RECIPE</div>' +
       '<div class="cardrow">' + r.choices.map((id, i) =>
-        cardHTML(id, { action: "reward", index: i })).join("") + "</div>" +
+        cardHTML(id, { action: "reward", index: i })).join("") + "</div></div></div>" +
       '<button class="ghostbtn" data-action="skipreward">Skip — keep the deck lean</button></div>';
   }
 
@@ -406,11 +527,8 @@ const Render = (() => {
         cls: s.gold < item.price ? "unplayable" : "" }) +
       '<div class="price-tag">' + (item.sold ? "SOLD" : "🪙 " + item.price) + "</div></div>").join("");
     const relic = shop.relic
-      ? '<div class="' + (shop.relicSold ? "sold" : "") + '"><div class="card rarity-rare" data-action="' +
-        (shop.relicSold ? "" : "buyrelic") + '"><div class="cname2">' + esc(RELICS[shop.relic].name) + "</div>" +
-        '<div class="art" style="--artbg:#ffe3a8">' + RELICS[shop.relic].icon + "</div>" +
-        '<div class="kindline"><span>⭐ Stall upgrade</span></div>' +
-        '<div class="ctext">' + esc(RELICS[shop.relic].text) + "</div></div>" +
+      ? '<div class="' + (shop.relicSold ? "sold" : "") + '">' +
+        relicCardHTML(shop.relic, { action: shop.relicSold ? null : "buyrelic", ribbon: "RELIC FOR SALE" }) +
         '<div class="price-tag">' + (shop.relicSold ? "SOLD" : "🪙 " + shop.relicPrice) + "</div></div>"
       : "";
     return '<div class="center-wrap"><div class="center-title">🛒 Wholesale Row</div>' +
@@ -437,8 +555,25 @@ const Render = (() => {
 
   function endHTML(s) {
     const stars = s.won ? (s.hp >= 40 ? "⭐⭐⭐" : s.hp >= 20 ? "⭐⭐" : "⭐") : "🌑";
-    return '<div class="center-wrap">' +
-      '<div class="stars">' + stars + "</div>" +
+    const face = (id, size, happy) => faceSVG({
+      ...CUSTOMERS[id], hp: happy ? 1 : CUSTOMERS[id].hp, maxHp: CUSTOMERS[id].hp,
+      boss: !!CUSTOMERS[id].boss, satisfied: !!happy,
+    }, size);
+    const cast = s.won
+      ? '<div class="end-cast"><div class="cast-face side">' + face("blogger", 168, true) +
+        '<div class="cast-name">💛 Food Blogger</div></div>' +
+        '<div class="cast-stall">' + stallSVG() +
+        '<div class="cast-name">🏆 LEGENDARY STALL</div></div>' +
+        '<div class="cast-face side">' + face("critic", 196, true) +
+        '<div class="cast-name">💛 THE CRITIC</div></div>' +
+        '<div class="cast-face side">' + face("twins", 168, true) +
+        '<div class="cast-name">💛 Skewer Twins</div></div></div>'
+      : '<div class="end-cast"><div class="cast-stall dark">' + stallSVG() +
+        '<div class="cast-name">🌑 SHUTTERS DOWN</div></div>' +
+        '<div class="cast-face side">' + face("critic", 196, false) +
+        '<div class="cast-name">✒️ THE CRITIC</div></div></div>';
+    return '<div class="center-wrap end-wrap">' +
+      '<div class="stars">' + stars + "</div>" + cast +
       '<div class="center-title">' + (s.won ? "THE CRITIC IS DELIGHTED!" : "THE STALL GOES DARK…") + "</div>" +
       '<div class="center-sub">' + (s.won
         ? "“A lantern-lit masterpiece.” Tomorrow the queue will bend around the block. Your stall is a legend of the night market."
@@ -451,7 +586,8 @@ const Render = (() => {
       '<div class="stat-card panel"><div class="num">🪙 ' + s.gold + '</div><div class="lab">Gold left</div></div>' +
       "</div>" +
       '<button class="bigbtn" data-action="restart">🏮 Open again tomorrow night</button>' +
-      '<div class="seedline">Seed ' + s.seed + " · " + s.cardsPlayed + " cards played · " + s.turnCount + " turns</div></div>";
+      '<div class="seedline">Seed ' + s.seed + " · " + s.cardsPlayed + " cards played · " + s.turnCount +
+      " turns · 30 cards · 8 relics · 6 combos · 8 streets</div></div>";
   }
 
   const SCREENS = { title: titleHTML, map: mapHTML, battle: battleHTML, reward: rewardHTML,
@@ -493,7 +629,12 @@ const Render = (() => {
       setTimeout(() => {
         if (e.type === "float") floater(e.where, e.text, e.cls);
         else if (e.type === "banner") banner(e.text);
-        else if (e.type === "combo") { banner(e.icon + " " + e.name); Audio2.combo(); }
+        else if (e.type === "combo") {
+          banner(e.icon + " " + e.name + "!");
+          const wok = document.querySelector(".wok");
+          if (wok) { wok.classList.remove("flare"); void wok.offsetWidth; wok.classList.add("flare"); }
+          Audio2.combo();
+        }
         else if (e.type === "shake") {
           const app = $("#app");
           app.classList.remove("shaking"); void app.offsetWidth; app.classList.add("shaking");

@@ -142,15 +142,16 @@ const CUSTOMERS = {
              { kind: "multi", n: 7, hits: 2, label: "Column Inches", w: 1 } ] },
 };
 
+// Relics are physical stall objects with a named rarity, shown as cards.
 const RELICS = {
-  copperWok: { name: "Copper Wok", icon: "🥘", text: "Your dishes deal +1 satisfaction." },
-  luckyCat: { name: "Lucky Cat", icon: "🐱", text: "Gain 8 extra gold after each fight." },
-  paperLantern: { name: "Paper Lantern", icon: "🏮", text: "Start each fight with 6 Awning." },
-  chiliString: { name: "Chili String", icon: "🌶️", text: "Combos deal +3 / heal +2 more." },
-  teaKettle: { name: "Tea Kettle", icon: "🫖", text: "Draw +1 card on turn 1 of each fight." },
-  jadeChopsticks: { name: "Jade Chopsticks", icon: "🥢", text: "+1 flame on turn 1 of each fight." },
-  festivalBanner: { name: "Festival Banner", icon: "🎏", text: "Heal 4 reputation after each fight." },
-  ironStove: { name: "Iron Stove", icon: "🔥", text: "+1 max flame, every turn." },
+  copperWok: { name: "Copper Wok", icon: "🥘", rarity: "rare", text: "Your dishes deal +1 satisfaction." },
+  luckyCat: { name: "Lucky Cat", icon: "🐱", rarity: "common", text: "Gain 8 extra gold after each fight." },
+  paperLantern: { name: "Paper Lantern", icon: "🏮", rarity: "common", text: "Start each fight with 6 Awning." },
+  chiliString: { name: "Chili String", icon: "🌶️", rarity: "rare", text: "Combos deal +3 / heal +2 more." },
+  teaKettle: { name: "Tea Kettle", icon: "🫖", rarity: "uncommon", text: "Draw +1 card on turn 1 of each fight." },
+  jadeChopsticks: { name: "Jade Chopsticks", icon: "🥢", rarity: "uncommon", text: "+1 flame on turn 1 of each fight." },
+  festivalBanner: { name: "Festival Banner", icon: "🎏", rarity: "uncommon", text: "Heal 4 reputation after each fight." },
+  ironStove: { name: "Iron Stove", icon: "🔥", rarity: "rare", text: "+1 max flame, every turn." },
 };
 
 // Street events: choice buttons with engine fx keys like cards, plus

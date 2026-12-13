@@ -198,14 +198,25 @@
       stageCustomer("blogger", 0.62, { block: 6, vuln: 2, intent: { kind: "hit", n: 11, label: "Live Review" } }),
       stageCustomer("twins", 0.85, { strength: 2, intent: { kind: "multi", n: 4, hits: 2, label: "Double Trouble" } }),
     ];
-    b.hand = ["malaHotpot", "chiliOil", "candiedHaw", "honeyGlaze", "secretSauce", "goldenDumpling"];
-    b.energy = 3; b.maxEnergy = 3; b.block = 9; b.strength = 2; b.turn = 3;
+    // Climax freeze-frame: Wok Fire just ignited (chili + oil spent, 8 to
+    // all), Herb is already in the pot and Secret Sauce (Sour) is in hand,
+    // so the next recipe in the chain is readable at a glance.
+    b.hand = ["malaHotpot", "candiedHaw", "honeyGlaze", "secretSauce", "goldenDumpling"];
+    b.energy = 2; b.maxEnergy = 3; b.block = 9; b.strength = 2; b.turn = 3;
     b.powers = ["knifeWork"];
-    b.pot = ["chili"];
+    b.pot = ["herb"];
+    b.combosThisTurn = 1;
     b.drawPile = state.deck.slice(0, 7); b.discard = state.deck.slice(7, 11);
     state.log = ["Combo! WOK FIRE! — 8 satisfaction to ALL customers",
       "Mala Hotpot → Food Blogger (9)", "Food Blogger slips junk into your recipe book."];
     state.fx = [];
+    state.freeze = {
+      banner: "🔥 WOK FIRE! 8 TO ALL",
+      hits: [
+        { x: 66, y: 24, text: "−8" },
+        { x: 86, y: 24, text: "−8" },
+      ],
+    };
   }
 
   Render.startScene();
