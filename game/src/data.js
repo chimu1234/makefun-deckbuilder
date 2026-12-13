@@ -17,7 +17,9 @@ const TAGS = {
 // fx fields the engine understands: dmg, hits, block, draw, energy, heal,
 // weak (enemy deals less), vuln (enemy takes more), strength (your dmg up),
 // aoe, exhaust (card leaves the fight), retain (kept at end of turn),
-// gold, curse (add junk to your discard), selfDmg, randomDmg.
+// gold, selfDmg, randomDmg, weakAll / vulnAll (status on every customer),
+// potDmg (+dmg per flavor already in the Combo Pot), comboBonus, and
+// onCombo (a power that triggers whenever a combo recipe ignites).
 const CARDS = {
   wokToss:    { name: "Wok Toss", icon: "🍳", cost: 1, kind: "dish", tag: "oil", rarity: "starter",
                 text: "Deal 6 satisfaction.", fx: { dmg: 6 } },
@@ -48,6 +50,18 @@ const CARDS = {
                 text: "Deal 2. Gain 4 gold.", fx: { dmg: 2, gold: 4 } },
   charcoalCorn: { name: "Charcoal Corn", icon: "🌽", cost: 1, kind: "dish", tag: "smoke", rarity: "common",
                 text: "Deal 6 to ALL customers.", fx: { dmg: 6, aoe: true } },
+  chiveDumplings: { name: "Chive Dumplings", icon: "🥟", cost: 1, kind: "dish", tag: "herb", rarity: "common",
+                text: "Deal 6. Heal 2 reputation.", fx: { dmg: 6, heal: 2 } },
+  vinegarPeanuts: { name: "Vinegar Peanuts", icon: "🥜", cost: 1, kind: "dish", tag: "sour", rarity: "common",
+                text: "Deal 5. Apply 1 Sour.", fx: { dmg: 5, vuln: 1 } },
+  brownSugarBuns: { name: "Brown Sugar Buns", icon: "🍞", cost: 1, kind: "prep", tag: "sweet", rarity: "common",
+                text: "Gain 6 Awning. Draw 1.", fx: { block: 6, draw: 1 } },
+  sesameFlatbread: { name: "Sesame Flatbread", icon: "🫓", cost: 1, kind: "dish", tag: "oil", rarity: "common",
+                text: "Deal 7. Gain 3 gold.", fx: { dmg: 7, gold: 3 } },
+  smokedEgg: { name: "Tea-Smoked Egg", icon: "🥚", cost: 1, kind: "prep", tag: "smoke", rarity: "common",
+                text: "Gain 6 Awning. Apply 1 Full.", fx: { block: 6, weak: 1 } },
+  chiliCrispEggs: { name: "Chili Crisp Eggs", icon: "🍳", cost: 1, kind: "dish", tag: "chili", rarity: "common",
+                text: "Deal 7. Take 1 scald.", fx: { dmg: 7, selfDmg: 1 } },
 
   malaHotpot: { name: "Mala Hotpot", icon: "🍲", cost: 2, kind: "dish", tag: "chili", rarity: "uncommon",
                 text: "Deal 9 to ALL. Take 2 scald.", fx: { dmg: 9, aoe: true, selfDmg: 2 } },
@@ -67,6 +81,20 @@ const CARDS = {
                 text: "Draw 3 cards. Exhaust.", fx: { draw: 3, exhaust: true } },
   secondStove: { name: "Second Stove", icon: "♨️", cost: 1, kind: "power", tag: "oil", rarity: "uncommon",
                 text: "Power: +1 flame every turn.", fx: { energyPerTurn: 1 } },
+  herbOilNoodles: { name: "Herb Oil Noodles", icon: "🍝", cost: 2, kind: "dish", tag: "oil", rarity: "uncommon",
+                text: "Deal 9. Draw 1.", fx: { dmg: 9, draw: 1 } },
+  pickledRadish: { name: "Pickled Radish", icon: "🥒", cost: 1, kind: "prep", tag: "sour", rarity: "uncommon",
+                text: "Apply 1 Sour to ALL. Gain 5 Awning.", fx: { vulnAll: 1, block: 5 } },
+  honeyWalnuts: { name: "Honey Walnuts", icon: "🌰", cost: 1, kind: "dish", tag: "sweet", rarity: "uncommon",
+                text: "Deal 6. Heal 3 reputation.", fx: { dmg: 6, heal: 3 } },
+  charcoalSkewers: { name: "Charcoal Skewers", icon: "🍢", cost: 1, kind: "dish", tag: "smoke", rarity: "uncommon",
+                text: "Deal 4 to a random customer, 3 times.", fx: { randomDmg: 4, hits: 3 } },
+  malaPeanuts: { name: "Mala Peanuts", icon: "🌶️", cost: 1, kind: "power", tag: "chili", rarity: "uncommon",
+                text: "Power: each combo also deals 2 to ALL.", fx: { onCombo: { aoeDmg: 2 } } },
+  steamerBasket: { name: "Steamer Basket", icon: "🧺", cost: 1, kind: "power", tag: "herb", rarity: "uncommon",
+                text: "Power: each combo also gains 4 Awning.", fx: { onCombo: { block: 4 } } },
+  goldenSyrup: { name: "Golden Syrup", icon: "🍯", cost: 0, kind: "prep", tag: "sweet", rarity: "uncommon",
+                text: "Gain 1 flame. Draw 1. Exhaust.", fx: { energy: 1, draw: 1, exhaust: true } },
 
   dragonFeast: { name: "Dragon Feast", icon: "🐉", cost: 3, kind: "dish", tag: "chili", rarity: "rare",
                 text: "Deal 22. Exhaust.", fx: { dmg: 22, exhaust: true } },
@@ -78,6 +106,16 @@ const CARDS = {
                 text: "Deal 8. Gain 15 gold.", fx: { dmg: 8, gold: 15 } },
   phoenixBroth: { name: "Phoenix Broth", icon: "🍥", cost: 2, kind: "prep", tag: "sour", rarity: "rare",
                 text: "Heal 12. Draw 2. Exhaust.", fx: { heal: 12, draw: 2, exhaust: true } },
+  imperialBanquet: { name: "Imperial Banquet", icon: "👑", cost: 3, kind: "dish", tag: "sweet", rarity: "rare",
+                text: "Deal 12 to ALL. Heal 6. Exhaust.", fx: { dmg: 12, aoe: true, heal: 6, exhaust: true } },
+  volcanoNoodles: { name: "Volcano Noodles", icon: "🌋", cost: 2, kind: "dish", tag: "chili", rarity: "rare",
+                text: "Deal 9, +4 per flavor already in the Pot.", fx: { dmg: 9, potDmg: 4 } },
+  jadeHerbSoup: { name: "Jade Herb Soup", icon: "🍵", cost: 2, kind: "prep", tag: "herb", rarity: "rare",
+                text: "Heal 8. Draw 2. Gain 8 Awning. Exhaust.", fx: { heal: 8, draw: 2, block: 8, exhaust: true } },
+  smokedDuck: { name: "Smoked Duck", icon: "🦆", cost: 2, kind: "dish", tag: "smoke", rarity: "rare",
+                text: "Deal 14. Apply 2 Full and 1 Sour.", fx: { dmg: 14, weak: 2, vuln: 1 } },
+  citrusGlazeWings: { name: "Citrus Glaze Wings", icon: "🍗", cost: 2, kind: "dish", tag: "sour", rarity: "rare",
+                text: "Apply 1 Sour. Deal 7 twice.", fx: { vuln: 1, dmg: 7, hits: 2 } },
 
   coldLeftovers: { name: "Cold Leftovers", icon: "🦠", cost: 1, kind: "junk", tag: null, rarity: "junk",
                 text: "Junk. Exhaust: take 1 scald.", fx: { selfDmg: 1, exhaust: true } },
@@ -108,6 +146,14 @@ const COMBOS = [
     text: "Dishes deal +1 this fight", fx: { strength: 1 } },
   { pair: ["herb", "sweet"], name: "GARDEN DESSERT", icon: "🌸",
     text: "Heal 3, gain 12 gold", fx: { heal: 3, gold: 12 } },
+  { pair: ["chili", "smoke"], name: "SMOKED CHILI", icon: "🌶️",
+    text: "4 to ALL, apply 1 Full to ALL", fx: { aoeDmg: 4, weakAll: 1 } },
+  { pair: ["oil", "herb"], name: "HERB OIL", icon: "🌿",
+    text: "Gain 6 Awning, draw 1", fx: { block: 6, draw: 1 } },
+  { pair: ["sour", "sweet"], name: "SWEET & SOUR", icon: "🍍",
+    text: "Deal 8 to your target, heal 3", fx: { dmg: 8, heal: 3 } },
+  { pair: ["herb", "smoke"], name: "TEA-SMOKED", icon: "🍵",
+    text: "Gain 8 Awning, apply 1 Sour to ALL", fx: { block: 8, vulnAll: 1 } },
 ];
 
 // Customers. moves: weighted intents. kind: hit (damage to reputation),
@@ -125,8 +171,17 @@ const CUSTOMERS = {
   tourist: { name: "Lost Tourist", title: "points at photos", hp: 36, hue: 160, hat: "sun", tier: 1,
     moves: [ { kind: "hit", n: 7, label: "Photo Flash", w: 2 }, { kind: "junk", n: 1, label: "Confused Order", w: 1 },
              { kind: "guard", n: 10, label: "Guidebook", w: 1 } ] },
+  nurse: { name: "Night-Shift Nurse", title: "on a 20-minute break", hp: 38, hue: 185, hat: "bun", tier: 1,
+    moves: [ { kind: "hit", n: 8, label: "Quick, Please", w: 3 }, { kind: "heal", n: 5, label: "Power Nap", w: 1 },
+             { kind: "guard", n: 9, label: "Clinical Eye", w: 1 } ] },
+  rider: { name: "Delivery Rider", title: "double-parked, obviously", hp: 30, hue: 95, hat: "cap", tier: 1,
+    moves: [ { kind: "multi", n: 3, hits: 2, label: "App Keeps Pinging", w: 2 },
+             { kind: "hit", n: 9, label: "Five-Star or Else", w: 2 }, { kind: "buff", n: 2, label: "Rush Hour", w: 1 } ] },
   twins: { name: "Skewer Twins", title: "finish each other's orders", hp: 26, hue: 275, hat: "cap", tier: 2,
     moves: [ { kind: "multi", n: 4, hits: 2, label: "Double Trouble", w: 2 }, { kind: "hit", n: 9, label: "Twin Tantrum", w: 2 } ] },
+  chessGrandpa: { name: "Chess Grandpa", title: "has seen every trick", hp: 52, hue: 260, hat: "flat", tier: 2,
+    moves: [ { kind: "hit", n: 11, label: "Check!", w: 2 }, { kind: "guard", n: 12, label: "Castled", w: 1 },
+             { kind: "buff", n: 2, label: "Endgame", w: 1 }, { kind: "heal", n: 7, label: "Tea Refill", w: 1 } ] },
   blogger: { name: "Food Blogger", title: "films everything", hp: 58, hue: 320, hat: "bun", tier: 2, elite: true,
     moves: [ { kind: "hit", n: 11, label: "Live Review", w: 2 }, { kind: "junk", n: 1, label: "One-Star Threat", w: 1, junk: "badReview" },
              { kind: "buff", n: 3, label: "Going Viral", w: 1 }, { kind: "multi", n: 5, hits: 2, label: "Comment Storm", w: 1 } ] },
@@ -136,7 +191,10 @@ const CUSTOMERS = {
   rival: { name: "Rival Stall Owner", title: "sabotage, politely", hp: 62, hue: 120, hat: "sun", tier: 2, elite: true,
     moves: [ { kind: "multi", n: 6, hits: 2, label: "Price War", w: 2 }, { kind: "buff", n: 2, label: "New Signboard", w: 1 },
              { kind: "hit", n: 15, label: "Queue Steal", w: 1 } ] },
-  critic: { name: "THE CRITIC", title: "one review decides the street", hp: 118, hue: 45, hat: "top", tier: 3, boss: true,
+  scalper: { name: "Queue Scalper", title: "sells your own spots back", hp: 60, hue: 15, hat: "sun", tier: 2, elite: true,
+    moves: [ { kind: "multi", n: 5, hits: 2, label: "Fake Queue", w: 2 }, { kind: "hit", n: 14, label: "Markup!", w: 1 },
+             { kind: "junk", n: 1, label: "Forged Ticket", w: 1 }, { kind: "buff", n: 2, label: "Cornering Demand", w: 1 } ] },
+  critic: { name: "THE CRITIC", title: "one review decides the street", hp: 132, hue: 45, hat: "top", tier: 3, boss: true,
     moves: [ { kind: "hit", n: 13, label: "Withering Note", w: 2 }, { kind: "guard", n: 16, label: "Unimpressed", w: 1 },
              { kind: "junk", n: 1, label: "Drafted Pan", w: 1, junk: "badReview" },
              { kind: "multi", n: 7, hits: 2, label: "Column Inches", w: 1 } ] },
@@ -152,6 +210,14 @@ const RELICS = {
   jadeChopsticks: { name: "Jade Chopsticks", icon: "🥢", rarity: "uncommon", text: "+1 flame on turn 1 of each fight." },
   festivalBanner: { name: "Festival Banner", icon: "🎏", rarity: "uncommon", text: "Heal 4 reputation after each fight." },
   ironStove: { name: "Iron Stove", icon: "🔥", rarity: "rare", text: "+1 max flame, every turn." },
+  bambooSteamer: { name: "Bamboo Steamer", icon: "🍱", rarity: "common", text: "Heal 3 reputation at the start of each fight." },
+  redEnvelope: { name: "Red Envelope", icon: "🧧", rarity: "common", text: "Gain 40 gold immediately." },
+  porcelainSpoon: { name: "Porcelain Spoon", icon: "🥄", rarity: "common", text: "Tea breaks heal 26 instead of 18." },
+  saffronTin: { name: "Saffron Tin", icon: "🫙", rarity: "uncommon", text: "Gain 15 extra gold after elite fights." },
+  castIronLadle: { name: "Cast-Iron Ladle", icon: "🍴", rarity: "uncommon", text: "Combo Pot recipes also gain 4 Awning." },
+  mooncakeMold: { name: "Mooncake Mold", icon: "🥮", rarity: "uncommon", text: "Start each fight: apply 1 Sour to ALL customers." },
+  dragonLantern: { name: "Dragon Lantern", icon: "🪔", rarity: "rare", text: "+8 max reputation and heal 8 when picked up." },
+  goldenAbacus: { name: "Golden Abacus", icon: "🧮", rarity: "rare", text: "Shop prices are 20% lower." },
 };
 
 // Street events: choice buttons with engine fx keys like cards, plus
@@ -181,9 +247,46 @@ const EVENTS = [
       { label: "Buy the mystery crate (40 gold)", fx: { gold: -40, card: "rare", card2: "random" }, note: "Saffron! And something pickled beyond naming." },
       { label: "Buy sensible stock (15 gold)", fx: { gold: -15, heal: 12 }, note: "Fresh greens, honest prices." },
       { label: "Wave him off", fx: {}, note: "The truck rattles into the neon dark." } ] },
+  { id: "wallet", icon: "👛", title: "A Lost Wallet", art: "Fat, warm from someone's pocket, sitting by the stool leg. Nobody is watching. The lanterns are.",
+    choices: [
+      { label: "Chase down the owner", fx: { card: "random" }, note: "She is a chef from two streets over. She pays in recipes." },
+      { label: "Keep the cash", fx: { gold: 40 }, note: "It spends the same. It just tastes different." },
+      { label: "Hand it to the street warden", fx: { heal: 6 }, note: "He nods like he has seen this film. You sleep well." } ] },
+  { id: "stove", icon: "🔧", title: "The Stove Splutters", art: "Blue flame, orange flame, no flame. The queue pretends not to notice.",
+    choices: [
+      { label: "Fix it yourself (take 5 scald)", fx: { selfDmg: 5, relic: "random" }, note: "Burned knuckles, steady flame — and a part worth keeping." },
+      { label: "Pay the smith (30 gold)", fx: { gold: -30, maxHp: 4, heal: 4 }, note: "He rebuilds it better than new and refuses your soup." },
+      { label: "Cook over candles tonight", fx: { card: "rare" }, note: "Slow, smoky, unforgettable. Someone writes it down." } ] },
+  { id: "parade", icon: "🎺", title: "Midnight Parade", art: "Drums, a paper dragon, and forty dancers who have not eaten since dusk.",
+    choices: [
+      { label: "Dance with the troupe", fx: { maxHp: 5, heal: 5 }, note: "You are terrible. The street loves you for it." },
+      { label: "Sell skewers to the dancers", fx: { gold: 38 }, note: "The dragon itself stops for seconds." },
+      { label: "Slip away down Steam Alley", fx: { card: "random" }, note: "A quiet stall, a shared pot, a new idea." } ] },
+  { id: "fortune", icon: "🔮", title: "The Fortune Teller", art: "“I see a tall man with a notebook. He is… hungry.” She holds out her palm.",
+    choices: [
+      { label: "Cross her palm (20 gold)", fx: { gold: -20, card: "rare" }, note: "“Cook this on the eighth street.” She is very specific." },
+      { label: "Ask what to stop cooking", fx: { remove: 1 }, note: "She points without looking. She is right." },
+      { label: "Thank her and move on", fx: { heal: 5 }, note: "Some futures you season yourself." } ] },
 ];
 
 const STREET_NAMES = [
   "Lantern Lane", "Steam Alley", "Neon Corner", "Dumpling Row",
   "Midnight Market", "River Steps", "Old Archway", "Critic's Table",
 ];
+
+// Content counts, computed from the tables above — the title screen, win
+// screen and README quote these numbers, and they can never drift from
+// what is actually in the pools.
+const COUNTS = {
+  cards: Object.keys(CARDS).length,
+  recipes: Object.keys(CARDS).filter((id) => CARDS[id].rarity !== "junk").length,
+  junk: Object.keys(CARDS).filter((id) => CARDS[id].rarity === "junk").length,
+  rewardPool: REWARD_POOL.length,
+  relics: Object.keys(RELICS).length,
+  customers: Object.keys(CUSTOMERS).length,
+  elites: Object.keys(CUSTOMERS).filter((id) => CUSTOMERS[id].elite).length,
+  combos: COMBOS.length,
+  events: EVENTS.length,
+  streets: STREET_NAMES.length,
+  flavors: Object.keys(TAGS).length,
+};

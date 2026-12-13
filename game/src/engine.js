@@ -79,7 +79,7 @@ const Engine = (() => {
       battle: null, reward: null, event: null, shop: null,
       score: 0, fightsWon: 0, combosFired: 0, cardsPlayed: 0,
       fx: [], log: [], weather: pick(["clear", "clear", "breeze", "drizzle", "festival"]),
-      won: false, turnCount: 0,
+      won: false, turnCount: 0, loop: 0, daily: false,
     };
     return state;
   }
@@ -91,21 +91,25 @@ const Engine = (() => {
   // ---- battle setup --------------------------------------------------------
   function spawnCustomers(s, kind, row) {
     const tier1 = Object.keys(CUSTOMERS).filter((id) => CUSTOMERS[id].tier === 1);
+    const tier2 = Object.keys(CUSTOMERS).filter(
+      (id) => CUSTOMERS[id].tier === 2 && !CUSTOMERS[id].elite);
     const elites = Object.keys(CUSTOMERS).filter((id) => CUSTOMERS[id].elite);
     let ids;
     if (kind === "boss") ids = ["critic"];
     else if (kind === "elite") ids = [pick(elites)];
+    else if (row >= 4 && rng() < 0.45) ids = [pick(tier2), pick(tier1)];
     else if (row >= 3 && rng() < 0.55) ids = shuffle(tier1.slice()).slice(0, 2);
-    else if (row >= 1 && rng() < 0.3) ids = [pick(tier1), "twins"];
+    else if (row >= 1 && rng() < 0.35) ids = [pick(tier1), pick(tier2)];
     else ids = [pick(tier1)];
     return ids.map((id, i) => {
       const base = CUSTOMERS[id];
-      const scale = 1 + row * 0.07;
+      // Endless nights scale appetite up loop by loop (see continueEndless).
+      const scale = (1 + row * 0.12) * (1 + (s.loop || 0) * 0.35);
       const hp = Math.round(base.hp * scale) + irnd(-2, 3);
       return {
         uid: id + "-" + i + "-" + Math.floor(rng() * 1e6), id, name: base.name,
         title: base.title, hue: base.hue, hat: base.hat, elite: !!base.elite,
-        boss: !!base.boss, hp, maxHp: hp, block: 0, strength: 0,
+        boss: !!base.boss, row, hp, maxHp: hp, block: 0, strength: 0,
         weak: 0, vuln: 0, intent: null, phase: 1, satisfied: false,
       };
     });
@@ -117,6 +121,10 @@ const Engine = (() => {
     let r = rng() * total, move = moves[0];
     for (const m of moves) { r -= m.w; if (r <= 0) { move = m; break; } }
     c.intent = { ...move };
+    if (c.intent.kind === "hit" || c.intent.kind === "multi") {
+      if (c.row >= 5) c.intent.n += 1; // deep streets are less forgiving
+      if (s.loop) c.intent.n += s.loop * 2; // endless nights hit harder
+    }
     if (c.boss) {
       const frac = c.hp / c.maxHp;
       const phase = frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3;
@@ -140,6 +148,8 @@ const Engine = (() => {
       powers: [], pot: [], combosThisTurn: 0, busy: false,
     };
     s.battle = b; s.screen = "battle";
+    if (hasRelic(s, "mooncakeMold")) b.customers.forEach((c) => { c.vuln += 1; });
+    if (hasRelic(s, "bambooSteamer")) heal(s, 3, true);
     b.customers.forEach((c) => rollIntent(s, c));
     startTurn(s, true);
     log(s, kind === "boss" ? "The Critic sits down. The street holds its breath."
@@ -240,12 +250,16 @@ const Engine = (() => {
     }
     if (target && f.weak) target.weak += f.weak;
     if (target && f.vuln) target.vuln += f.vuln;
+    if (f.weakAll) alive().forEach((c) => { c.weak += f.weakAll; });
+    if (f.vulnAll) alive().forEach((c) => { c.vuln += f.vulnAll; });
     if (f.dmg) {
+      // Volcano Noodles: flavors already simmering in the Pot feed the dish.
+      const dmg = f.dmg + (f.potDmg ? f.potDmg * b.pot.length : 0);
       const hits = f.hits || 1;
       for (let h = 0; h < hits; h++) {
-        if (f.aoe) alive().slice().forEach((c) => damageCustomer(s, c, f.dmg, h === 0 ? card.name : null));
-        else if (target && !target.satisfied) damageCustomer(s, target, f.dmg, h === 0 ? card.name : null);
-        else { target = alive()[0]; if (target) damageCustomer(s, target, f.dmg, null); }
+        if (f.aoe) alive().slice().forEach((c) => damageCustomer(s, c, dmg, h === 0 ? card.name : null));
+        else if (target && !target.satisfied) damageCustomer(s, target, dmg, h === 0 ? card.name : null);
+        else { target = alive()[0]; if (target) damageCustomer(s, target, dmg, null); }
       }
       if (f.comboBonus && b.combosThisTurn > 0 && target && !target.satisfied) {
         damageCustomer(s, target, f.comboBonus, "Combo bonus");
@@ -289,6 +303,20 @@ const Engine = (() => {
       if (f.energy) b.energy += f.energy;
       if (f.strength) b.strength += f.strength;
       if (f.gold) s.gold += f.gold;
+      if (f.weakAll) b.customers.filter((c) => !c.satisfied).forEach((c) => { c.weak += f.weakAll; });
+      if (f.vulnAll) b.customers.filter((c) => !c.satisfied).forEach((c) => { c.vuln += f.vulnAll; });
+      if (hasRelic(s, "castIronLadle")) b.block += 4;
+      // Combo-triggered powers (Mala Peanuts, Steamer Basket) fire here.
+      b.powers.forEach((p) => {
+        const oc = CARDS[p].fx.onCombo;
+        if (!oc) return;
+        if (oc.aoeDmg) b.customers.filter((c) => !c.satisfied)
+          .forEach((c) => damageCustomer(s, c, oc.aoeDmg, CARDS[p].name));
+        if (oc.block) b.block += oc.block;
+        if (oc.heal) heal(s, oc.heal);
+        if (oc.draw) drawCards(s, oc.draw);
+        if (oc.gold) s.gold += oc.gold;
+      });
       return; // one combo per card; leftover tags stay in the pot
     }
     if (!b.pot.includes(tag)) b.pot.push(tag);
@@ -348,7 +376,8 @@ const Engine = (() => {
     const b = s.battle;
     s.fightsWon++;
     const baseGold = b.kind === "boss" ? 0 : b.kind === "elite" ? irnd(38, 55) : irnd(16, 30);
-    const gold = baseGold + (hasRelic(s, "luckyCat") ? 8 : 0);
+    const gold = baseGold + (hasRelic(s, "luckyCat") ? 8 : 0) +
+      (b.kind === "elite" && hasRelic(s, "saffronTin") ? 15 : 0);
     s.gold += gold;
     if (hasRelic(s, "festivalBanner")) heal(s, 4, true);
     s.score += s.hp; // reputation left is worth points
@@ -378,6 +407,8 @@ const Engine = (() => {
   function gainRelic(s, id) {
     if (!id || s.relics.includes(id)) return;
     s.relics.push(id); s.score += 60;
+    if (id === "redEnvelope") s.gold += 40;
+    if (id === "dragonLantern") { s.maxHp += 8; heal(s, 8, true); }
     fx(s, { type: "banner", text: RELICS[id].icon + " " + RELICS[id].name + "!" });
     log(s, "Stall upgrade: " + RELICS[id].name + " — " + RELICS[id].text);
   }
@@ -406,10 +437,13 @@ const Engine = (() => {
       s.event = { ...pick(EVENTS), resolved: null };
       s.screen = "event";
     } else if (node.kind === "shop") {
+      const off = hasRelic(s, "goldenAbacus") ? 0.8 : 1; // Golden Abacus: 20% lower
       const cards = shuffle(REWARD_POOL.slice()).slice(0, 4).map((id) => ({
-        id, price: CARDS[id].rarity === "rare" ? irnd(95, 130) : CARDS[id].rarity === "uncommon" ? irnd(55, 80) : irnd(32, 50),
+        id, price: Math.floor(off * (CARDS[id].rarity === "rare" ? irnd(95, 130)
+          : CARDS[id].rarity === "uncommon" ? irnd(55, 80) : irnd(32, 50))),
         sold: false }));
-      s.shop = { cards, relic: randomRelic(s), relicPrice: 110, relicSold: false, removePrice: 45, removed: false };
+      s.shop = { cards, relic: randomRelic(s), relicPrice: Math.floor(110 * off),
+        relicSold: false, removePrice: Math.floor(45 * off), removed: false };
       s.screen = "shop";
     } else if (node.kind === "rest") {
       s.screen = "rest";
@@ -446,6 +480,29 @@ const Engine = (() => {
     if (f.relicId) gainRelic(s, f.relicId);
   }
 
+  // Endless nights: after The Critic is delighted, reopen on a fresh set of
+  // 8 streets with the same deck and relics. Appetites scale +35% and
+  // intents hit +2 harder per loop; you heal 30% of max reputation.
+  function continueEndless(s) {
+    if (!s.won) return false;
+    s.loop = (s.loop || 0) + 1;
+    s.won = false;
+    s.map = genMap(); s.at = null; s.visited = [];
+    s.battle = null; s.reward = null; s.event = null; s.shop = null;
+    s.score += 250;
+    heal(s, Math.round(s.maxHp * 0.3), true);
+    s.screen = "map";
+    log(s, "Endless night " + (s.loop + 1) + ": the lanterns relight, hungrier.");
+    return true;
+  }
+
+  // The daily street: one shared seed per calendar day (YYYYMMDD), so
+  // everyone who opens the Daily Street today walks the same map.
+  function dailySeed(date) {
+    const d = date || new Date();
+    return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  }
+
   return { newRun, travel, reachable, playCard, canPlay, endTurn, gainRelic,
-           applyEventFx, heal, log, _rng: () => rng };
+           applyEventFx, heal, log, continueEndless, dailySeed, _rng: () => rng };
 })();

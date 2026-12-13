@@ -121,66 +121,146 @@ const Render = (() => {
   }
 
   // ---------- portraits ----------
+  // Hand-built SVG customers: shaded clothing, neck and collar, hair under
+  // each hat, blinking eyes, mood brows/mouth, and a signature prop per
+  // customer (clipboard, camera, tickets, chess pawn…) so every one of the
+  // 13 reads at a glance. Idle breathing/blink live in style.css.
   function faceSVG(c, size) {
     const skin = ["#f6c99b", "#eebd8f", "#d99e6a", "#f2d0ac"][c.hue % 4];
-    const cloth = "hsl(" + c.hue + ",52%,44%)", cloth2 = "hsl(" + c.hue + ",58%,34%)";
+    const skinShade = ["#e0aa76", "#d69f68", "#bd7f4c", "#ddb183"][c.hue % 4];
+    const cloth = "hsl(" + c.hue + ",52%,44%)", cloth2 = "hsl(" + c.hue + ",58%,32%)";
+    const clothLight = "hsl(" + c.hue + ",62%,58%)";
     const mood = c.satisfied ? "happy" : c.hp / c.maxHp < 0.35 ? "wow" : "stern";
     const brows = mood === "happy" ? "M62 78 Q72 72 82 78 M118 78 Q128 72 138 78"
-      : mood === "wow" ? "M62 72 Q72 66 82 72 M118 72 Q128 66 138 72"
-      : "M62 74 L82 80 M138 74 L118 80";
-    const mouth = mood === "happy" ? "M82 122 Q100 140 118 122"
-      : mood === "wow" ? "M92 126 Q100 118 108 126 Q100 136 92 126"
-      : "M86 130 Q100 124 114 130";
-    const eyes = mood === "happy"
-      ? "M64 94 Q72 86 80 94 M120 94 Q128 86 136 94"
-      : "";
+      : mood === "wow" ? "M62 70 Q72 64 82 70 M118 70 Q128 64 138 70"
+      : "M62 74 L82 81 M138 74 L118 81";
+    const mouth = mood === "happy" ? "M80 120 Q100 142 120 120"
+      : mood === "wow" ? "M91 127 Q100 118 109 127 Q100 138 91 127"
+      : "M86 131 Q100 125 114 131";
+    const gid = "cg" + c.hue;
     const hat = {
-      bun: '<circle cx="100" cy="26" r="17" fill="#3a2a22"/><path d="M48 66 Q100 18 152 66 L152 52 Q100 8 48 52 Z" fill="#3a2a22"/>',
-      cap: '<path d="M46 62 Q100 14 154 62 L154 70 L46 70 Z" fill="' + cloth2 + '"/><ellipse cx="158" cy="70" rx="26" ry="7" fill="' + cloth2 + '"/>',
-      flat: '<path d="M44 64 Q100 22 156 64 L162 72 L38 72 Z" fill="#5a4632"/><rect x="44" y="60" width="112" height="9" rx="4" fill="#43331f"/>',
-      sun: '<ellipse cx="100" cy="60" rx="76" ry="15" fill="#e8cf8f"/><path d="M62 58 Q100 16 138 58 Z" fill="#f2dd9f"/><rect x="62" y="50" width="76" height="9" fill="' + cloth + '"/>',
-      top: '<rect x="66" y="2" width="68" height="58" rx="6" fill="#23202e"/><rect x="66" y="44" width="68" height="12" fill="#c9a227"/><ellipse cx="100" cy="62" rx="66" ry="11" fill="#23202e"/>',
+      bun: '<circle cx="100" cy="24" r="16" fill="#3a2a22"/><circle cx="94" cy="18" r="5" fill="#5a4436"/>' +
+        '<path d="M47 68 Q100 16 153 68 L153 52 Q100 6 47 52 Z" fill="#3a2a22"/>' +
+        '<path d="M52 62 Q100 24 148 62" fill="none" stroke="#5a4436" stroke-width="3"/>',
+      cap: '<path d="M45 64 Q100 12 155 64 L155 72 L45 72 Z" fill="' + cloth2 + '"/>' +
+        '<path d="M70 34 Q100 20 130 34" fill="none" stroke="' + clothLight + '" stroke-width="4"/>' +
+        '<ellipse cx="160" cy="72" rx="27" ry="7.5" fill="' + cloth2 + '"/><circle cx="100" cy="24" r="5" fill="' + clothLight + '"/>',
+      flat: '<path d="M43 66 Q100 20 157 66 L164 74 L36 74 Z" fill="#5a4632"/>' +
+        '<path d="M58 52 Q100 30 142 52" fill="none" stroke="#7a6248" stroke-width="3.5"/>' +
+        '<rect x="43" y="62" width="114" height="9" rx="4.5" fill="#43331f"/>',
+      sun: '<ellipse cx="100" cy="62" rx="78" ry="15" fill="#e8cf8f"/>' +
+        '<ellipse cx="100" cy="60" rx="78" ry="13" fill="#f2dd9f"/>' +
+        '<path d="M61 60 Q100 14 139 60 Z" fill="#f2dd9f"/><rect x="61" y="50" width="78" height="10" fill="' + cloth + '"/>',
+      top: '<rect x="65" y="0" width="70" height="60" rx="7" fill="#23202e"/>' +
+        '<rect x="72" y="4" width="12" height="52" rx="5" fill="rgba(255,255,255,.13)"/>' +
+        '<rect x="65" y="44" width="70" height="13" fill="#c9a227"/><ellipse cx="100" cy="63" rx="68" ry="11" fill="#23202e"/>',
     }[c.hat] || "";
     const glasses = c.boss || c.id === "inspector"
-      ? '<g fill="none" stroke="#2b2118" stroke-width="3.4"><circle cx="72" cy="94" r="17"/><circle cx="128" cy="94" r="17"/><path d="M89 94 L111 94"/></g>' : "";
+      ? '<g fill="rgba(255,255,255,.14)" stroke="#2b2118" stroke-width="3.4">' +
+        '<circle cx="72" cy="94" r="17"/><circle cx="128" cy="94" r="17"/>' +
+        '<path d="M89 94 L111 94" fill="none"/><path d="M60 84 L82 104 M116 84 L138 104" stroke="rgba(255,255,255,.5)" stroke-width="3"/></g>' : "";
+    const beard = ["uncle", "chessGrandpa", "rival"].includes(c.id)
+      ? '<path d="M70 124 Q100 156 130 124 Q124 148 100 150 Q76 148 70 124Z" fill="' +
+        (c.id === "chessGrandpa" ? "#cfc8bd" : "#4a3828") + '" opacity=".92"/>' : "";
     const blush = mood === "happy"
-      ? '<circle cx="58" cy="112" r="9" fill="rgba(255,120,110,.5)"/><circle cx="142" cy="112" r="9" fill="rgba(255,120,110,.5)"/>' : "";
+      ? '<ellipse cx="57" cy="112" rx="10" ry="7" fill="rgba(255,120,110,.55)"/><ellipse cx="143" cy="112" rx="10" ry="7" fill="rgba(255,120,110,.55)"/>' : "";
     const hearts = c.satisfied
-      ? '<text x="30" y="52" font-size="30">💛</text><text x="142" y="40" font-size="24">✨</text>' : "";
+      ? '<text class="heart-float" x="24" y="56" font-size="30">💛</text>' +
+        '<text class="heart-float h2" x="146" y="44" font-size="24">✨</text>' +
+        '<text class="heart-float h3" x="156" y="96" font-size="20">💛</text>' : "";
+    // Signature props: one readable object per customer.
+    const props = {
+      auntie: '<path d="M150 150 L182 150 L176 192 L156 192 Z" fill="#c9402f"/><path d="M158 150 Q166 134 174 150" fill="none" stroke="#8a2a20" stroke-width="4"/><circle cx="166" cy="170" r="8" fill="#ffd27a"/>',
+      student: '<rect x="8" y="138" width="34" height="46" rx="9" fill="#2e7fc2"/><rect x="15" y="150" width="20" height="16" rx="4" fill="#7cc4ff"/><path d="M42 146 L70 168" stroke="#174a75" stroke-width="7"/>',
+      uncle: '<path d="M148 164 L180 164 L175 188 L153 188 Z" fill="#fff3da"/><path d="M180 168 Q192 172 180 182" fill="none" stroke="#fff3da" stroke-width="5"/><path class="steam" d="M158 156 Q154 146 160 138 M170 156 Q166 146 172 138" fill="none" stroke="rgba(255,243,218,.85)" stroke-width="3.5" stroke-linecap="round"/>',
+      tourist: '<rect x="140" y="146" width="46" height="34" rx="7" fill="#2b2118"/><circle cx="163" cy="163" r="11" fill="#7cc4ff"/><circle cx="163" cy="163" r="5" fill="#174a75"/><rect x="152" y="138" width="16" height="9" rx="3" fill="#2b2118"/><circle cx="178" cy="154" r="3" fill="#ffd27a"/>',
+      blogger: '<rect x="152" y="118" width="30" height="52" rx="7" fill="#2b2118"/><rect x="156" y="124" width="22" height="36" rx="3" fill="#ff8ac2"/><circle cx="167" cy="166" r="3" fill="#fff3da"/><circle cx="167" cy="134" r="6" fill="#fff3da"/>',
+      inspector: '<rect x="142" y="132" width="42" height="56" rx="5" fill="#e8dcc0"/><rect x="152" y="126" width="22" height="12" rx="4" fill="#8a6a3a"/><path d="M150 150 L176 150 M150 162 L176 162 M150 174 L166 174" stroke="#8a6a3a" stroke-width="4" stroke-linecap="round"/><path d="M150 186 L158 192 L174 180" fill="none" stroke="#c9402f" stroke-width="4"/>',
+      rival: '<rect x="6" y="118" width="52" height="34" rx="6" fill="#fff3da"/><path d="M32 152 L32 192" stroke="#6e4a26" stroke-width="6"/><text x="14" y="143" font-size="19" font-weight="900" fill="#c9402f">-50%</text>',
+      nurse: '<circle cx="100" cy="40" r="13" fill="#fff3da"/><path d="M100 32 L100 48 M92 40 L108 40" stroke="#c9402f" stroke-width="5" stroke-linecap="round"/><path d="M72 152 Q72 182 94 184 Q112 184 112 168" fill="none" stroke="#2b2118" stroke-width="5"/><circle cx="112" cy="164" r="7" fill="#c9d4e0" stroke="#2b2118" stroke-width="3"/>',
+      rider: '<rect x="138" y="140" width="52" height="44" rx="8" fill="#2fa36b"/><rect x="138" y="156" width="52" height="7" fill="#14532d"/><path d="M152 140 Q164 126 176 140" fill="none" stroke="#14532d" stroke-width="5"/><circle cx="164" cy="172" r="7" fill="#fff3da"/>',
+      chessGrandpa: '<circle cx="166" cy="146" r="10" fill="#fff3da"/><path d="M154 186 L178 186 L172 158 L160 158 Z" fill="#fff3da"/><rect x="150" y="184" width="32" height="8" rx="3" fill="#e8dcc0"/>',
+      scalper: '<g transform="rotate(-14 162 162)"><rect x="138" y="146" width="48" height="28" rx="5" fill="#ffd27a"/><path d="M146 160 L178 160" stroke="#b8860b" stroke-width="4" stroke-dasharray="5 4"/></g><g transform="rotate(10 166 176)"><rect x="142" y="162" width="48" height="28" rx="5" fill="#ffe6ae"/><text x="150" y="182" font-size="15" font-weight="900" fill="#b02a20">VIP</text></g>',
+      critic: '<rect x="140" y="138" width="44" height="54" rx="5" fill="#23202e"/><path d="M148 154 L176 154 M148 166 L176 166 M148 178 L164 178" stroke="#c9a227" stroke-width="3.5" stroke-linecap="round"/><path d="M128 128 L146 104 L154 112 L138 136 Z" fill="#c9a227"/>',
+      twins: "",
+    };
+    const twinHead = c.id === "twins"
+      ? '<g transform="translate(52 34) scale(.62)"><circle cx="100" cy="96" r="56" fill="' + skin + '"/>' +
+        '<path d="M45 64 Q100 12 155 64 L155 72 L45 72 Z" fill="' + cloth2 + '"/>' +
+        '<ellipse cx="160" cy="72" rx="27" ry="7.5" fill="' + cloth2 + '"/>' +
+        '<circle cx="72" cy="94" r="6" fill="#2b2118"/><circle cx="128" cy="94" r="6" fill="#2b2118"/>' +
+        '<path d="M82 122 Q100 138 118 122" fill="none" stroke="#8a4a3a" stroke-width="5" stroke-linecap="round"/></g>' : "";
+    const eyes = mood === "happy"
+      ? '<path d="M63 95 Q72 86 81 95 M119 95 Q128 86 137 95" fill="none" stroke="#3a2a22" stroke-width="4.6" stroke-linecap="round"/>'
+      : '<ellipse class="eye" cx="72" cy="94" rx="5.6" ry="6.4" fill="#2b2118"/>' +
+        '<ellipse class="eye" cx="128" cy="94" rx="5.6" ry="6.4" fill="#2b2118"/>' +
+        '<circle cx="74" cy="91" r="1.9" fill="#fff"/><circle cx="130" cy="91" r="1.9" fill="#fff"/>';
     return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 200 200" role="img" aria-label="' + esc(c.name) + '">' +
-      '<path d="M38 200 Q44 152 100 148 Q156 152 162 200 Z" fill="' + cloth + '"/>' +
-      '<path d="M82 150 L100 176 L118 150 L106 146 L100 158 L94 146 Z" fill="#fff3da"/>' +
+      '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="' + clothLight + '"/><stop offset=".55" stop-color="' + cloth +
+      '"/><stop offset="1" stop-color="' + cloth2 + '"/></linearGradient></defs>' +
+      twinHead +
+      '<ellipse cx="100" cy="194" rx="62" ry="8" fill="rgba(0,0,0,.38)"/>' +
+      '<path d="M34 200 Q38 150 100 146 Q162 150 166 200 Z" fill="url(#' + gid + ')"/>' +
+      '<path d="M34 200 Q38 150 100 146 L100 200 Z" fill="rgba(255,255,255,.10)"/>' +
+      '<rect x="88" y="132" width="24" height="24" rx="8" fill="' + skinShade + '"/>' +
+      '<path d="M80 148 L100 178 L120 148 L107 143 L100 157 L93 143 Z" fill="#fff3da"/>' +
+      '<circle cx="100" cy="186" r="4" fill="#ffd27a"/>' +
+      '<ellipse cx="45" cy="99" rx="9" ry="12" fill="' + skin + '"/><ellipse cx="155" cy="99" rx="9" ry="12" fill="' + skin + '"/>' +
+      '<ellipse cx="46" cy="100" rx="4" ry="6" fill="' + skinShade + '"/><ellipse cx="154" cy="100" rx="4" ry="6" fill="' + skinShade + '"/>' +
       '<circle cx="100" cy="96" r="56" fill="' + skin + '"/>' +
-      '<circle cx="44" cy="98" r="10" fill="' + skin + '"/><circle cx="156" cy="98" r="10" fill="' + skin + '"/>' +
+      '<ellipse cx="78" cy="66" rx="30" ry="20" fill="rgba(255,255,255,.20)"/>' +
       hat + blush +
-      '<path d="' + brows + '" fill="none" stroke="#3a2a22" stroke-width="4.4" stroke-linecap="round"/>' +
-      (eyes ? '<path d="' + eyes + '" fill="none" stroke="#3a2a22" stroke-width="4.4" stroke-linecap="round"/>'
-        : '<circle cx="72" cy="94" r="5.4" fill="#2b2118"/><circle cx="128" cy="94" r="5.4" fill="#2b2118"/>') +
-      '<path d="M100 98 Q106 110 99 114" fill="none" stroke="#c98d5a" stroke-width="3.4" stroke-linecap="round"/>' +
-      '<path d="' + mouth + '" fill="' + (mood === "wow" ? "#8a4a3a" : "none") + '" stroke="#8a4a3a" stroke-width="4.2" stroke-linecap="round"/>' +
-      glasses + hearts + "</svg>";
+      '<path d="' + brows + '" fill="none" stroke="#3a2a22" stroke-width="4.6" stroke-linecap="round"/>' +
+      eyes +
+      '<path d="M100 98 Q107 110 99 115" fill="none" stroke="' + skinShade + '" stroke-width="3.6" stroke-linecap="round"/>' +
+      beard +
+      '<path d="' + mouth + '" fill="' + (mood === "wow" ? "#8a4a3a" : "none") +
+      '" stroke="#8a4a3a" stroke-width="4.4" stroke-linecap="round"/>' +
+      glasses + (props[c.id] || "") + hearts + "</svg>";
   }
 
   function stallSVG() {
     return '<svg width="236" height="196" viewBox="0 0 236 196" role="img" aria-label="Your night-market stall">' +
+      '<ellipse cx="118" cy="190" rx="104" ry="8" fill="rgba(0,0,0,.4)"/>' +
       '<path d="M14 52 L222 52 L204 16 L32 16 Z" fill="#c9402f"/>' +
       '<path d="M32 16 L62 16 L56 52 L14 52 Z M92 16 L122 16 L120 52 L86 52 Z M152 16 L182 16 L188 52 L152 52 Z" fill="#fff3da"/>' +
+      '<path d="M14 52 L222 52 L218 42 L18 42 Z" fill="rgba(0,0,0,.14)"/>' +
       '<g fill="#c9402f"><circle cx="30" cy="56" r="9"/><circle cx="62" cy="56" r="9"/><circle cx="94" cy="56" r="9"/><circle cx="126" cy="56" r="9"/><circle cx="158" cy="56" r="9"/><circle cx="190" cy="56" r="9"/><circle cx="216" cy="56" r="9"/></g>' +
+      '<g class="stall-lantern"><path d="M40 58 L40 70" stroke="#7a3b12" stroke-width="2.5"/>' +
+      '<ellipse cx="40" cy="82" rx="12" ry="14" fill="#ff8a3d"/><ellipse cx="40" cy="82" rx="6" ry="14" fill="none" stroke="#c25e1e" stroke-width="2"/>' +
+      '<path d="M40 96 L40 106" stroke="#d9a441" stroke-width="2.5"/></g>' +
+      '<g class="stall-lantern sl2"><path d="M196 58 L196 70" stroke="#7a3b12" stroke-width="2.5"/>' +
+      '<ellipse cx="196" cy="82" rx="12" ry="14" fill="#e2483d"/><ellipse cx="196" cy="82" rx="6" ry="14" fill="none" stroke="#a82a20" stroke-width="2"/>' +
+      '<path d="M196 96 L196 106" stroke="#d9a441" stroke-width="2.5"/></g>' +
       '<rect x="26" y="52" width="8" height="128" fill="#6e4a26"/><rect x="202" y="52" width="8" height="128" fill="#6e4a26"/>' +
+      '<rect x="40" y="66" width="34" height="44" rx="5" fill="#2a1836" stroke="#d9a441" stroke-width="2"/>' +
+      '<path d="M47 78 L67 78 M47 89 L67 89 M47 100 L60 100" stroke="#ffd27a" stroke-width="3" stroke-linecap="round"/>' +
       '<circle cx="118" cy="92" r="27" fill="#f6c99b"/>' +
+      '<ellipse cx="108" cy="76" rx="14" ry="9" fill="rgba(255,255,255,.25)"/>' +
       '<path d="M90 84 Q118 58 146 84 L146 76 Q118 52 90 76 Z" fill="#2b2118"/>' +
-      '<circle cx="118" cy="58" r="11" fill="#2b2118"/>' +
+      '<circle cx="118" cy="58" r="11" fill="#2b2118"/><circle cx="114" cy="54" r="3.5" fill="#5a4436"/>' +
       '<path d="M102 92 Q107 87 112 92 M124 92 Q129 87 134 92" fill="none" stroke="#3a2a22" stroke-width="3.2" stroke-linecap="round"/>' +
-      '<path d="M108 106 Q118 113 128 106" fill="none" stroke="#8a4a3a" stroke-width="3.4" stroke-linecap="round"/>' +
+      '<path d="M108 106 Q118 114 128 106" fill="none" stroke="#8a4a3a" stroke-width="3.4" stroke-linecap="round"/>' +
       '<circle cx="96" cy="101" r="6" fill="rgba(255,120,110,.55)"/><circle cx="140" cy="101" r="6" fill="rgba(255,120,110,.55)"/>' +
       '<path d="M84 150 Q90 118 118 116 Q146 118 152 150 Z" fill="#1d7a8c"/>' +
+      '<path d="M96 150 L100 124 L136 124 L140 150 Z" fill="#fff3da"/>' +
       '<path d="M104 118 L118 134 L132 118 L124 114 L118 122 L112 114 Z" fill="#fff3da"/>' +
+      '<path class="keeper-arm" d="M146 128 Q168 122 176 136" fill="none" stroke="#1d7a8c" stroke-width="11" stroke-linecap="round"/>' +
+      '<circle cx="177" cy="137" r="6" fill="#f6c99b"/>' +
+      '<path d="M177 137 L158 148" stroke="#8a6a3a" stroke-width="4" stroke-linecap="round"/>' +
+      '<ellipse cx="154" cy="149" rx="9" ry="4.5" fill="#c9d4e0"/>' +
       '<rect x="18" y="148" width="200" height="16" rx="4" fill="#8a5a2e"/>' +
+      '<rect x="18" y="148" width="200" height="5" rx="2" fill="#a8733c"/>' +
       '<rect x="26" y="164" width="184" height="26" rx="4" fill="#6e4a26"/>' +
+      '<path d="M26 177 L210 177" stroke="rgba(0,0,0,.25)" stroke-width="3"/>' +
       '<ellipse cx="118" cy="146" rx="42" ry="11" fill="#2e2a33"/><ellipse cx="118" cy="142" rx="36" ry="8" fill="#4a4454"/>' +
+      '<ellipse cx="118" cy="141" rx="29" ry="6" fill="#7a3a14"/>' +
+      '<path class="steam" d="M104 132 Q100 122 106 114 M122 130 Q118 120 124 112 M138 132 Q134 122 140 114" fill="none" stroke="rgba(255,243,218,.8)" stroke-width="3.5" stroke-linecap="round"/>' +
       '<text x="96" y="150" font-size="24">🍜</text>' +
-      '<text x="38" y="146" font-size="27">🏮</text><text x="172" y="146" font-size="27">🏮</text>' +
-      '<text x="56" y="146" font-size="21">🥟</text><text x="146" y="146" font-size="21">🍢</text>' +
+      '<text x="52" y="147" font-size="21">🥟</text><text x="158" y="147" font-size="21">🍢</text>' +
+      '<rect x="30" y="168" width="30" height="20" rx="3" fill="#8a5a2e"/><path d="M30 175 L60 175 M30 182 L60 182" stroke="#6e4a26" stroke-width="3"/>' +
+      '<rect x="176" y="168" width="30" height="20" rx="3" fill="#8a5a2e"/><path d="M176 175 L206 175 M176 182 L206 182" stroke="#6e4a26" stroke-width="3"/>' +
       "</svg>";
   }
 
@@ -239,7 +319,7 @@ const Render = (() => {
     return '<div class="customer' + (targeted ? " targeted" : "") + (c.satisfied ? " satisfied" : "") +
       '" data-action="target" data-uid="' + c.uid + '" id="cust-' + c.uid + '">' +
       intentHTML(c) +
-      '<div class="face">' + faceSVG(c, c.boss ? 228 : 208) + "</div>" +
+      '<div class="face">' + faceSVG(c, c.boss ? 198 : 178) + "</div>" +
       (targeted ? '<div class="target-tag">🎯 TARGET — serve ' + (c.hp + c.block) + " to satisfy</div>" : "") +
       '<div class="cname">' + esc(c.name) + "</div>" +
       '<div class="ctitle">' + esc(c.title) + "</div>" +
@@ -254,6 +334,8 @@ const Render = (() => {
       '<div class="stat' + low + '">❤️ Reputation ' + s.hp + "/" + s.maxHp + "</div>" +
       '<div class="stat">🪙 ' + s.gold + " gold</div>" +
       '<div class="stat">🃏 Deck ' + s.deck.length + "</div>" +
+      (s.loop ? '<div class="stat">🌙 Night ' + (s.loop + 1) + "</div>"
+        : s.daily ? '<div class="stat">📅 Daily</div>' : "") +
       '<div class="relics">' + s.relics.map((id) =>
         '<span title="' + esc(RELICS[id].name + " — " + RELICS[id].text) + '">' + RELICS[id].icon + "</span>").join("") + "</div>" +
       '<div class="spacer"></div>' +
@@ -293,7 +375,7 @@ const Render = (() => {
     } else if (b.combosThisTurn > 0) {
       chain = "🔥 Combo fired — play 2 new flavors to chain another recipe!";
     } else {
-      chain = "Play 2 flavors: 🌶️+🫒 <b>WOK FIRE</b> · 🌿+🍋 <b>BRIGHT BROTH</b> · 🍯+💨 <b>CARAMEL GLAZE</b>";
+      chain = "Play 2 flavors — " + COUNTS.combos + " recipes: 🌶️+🫒 <b>WOK FIRE</b> · 🌿+🍋 <b>BRIGHT BROTH</b> · 🍯+💨 <b>CARAMEL GLAZE</b> · 🍋+🍯 <b>SWEET &amp; SOUR</b>";
     }
     return '<div class="wok-wrap"><div class="wok-title">🍳 COMBO POT</div>' +
       '<div class="wok"><svg viewBox="0 0 300 190" aria-label="The Combo Pot wok">' +
@@ -310,6 +392,14 @@ const Render = (() => {
       '<ellipse cx="150" cy="59" rx="88" ry="13" fill="#7a3a14"/>' +
       '<circle cx="112" cy="57" r="5" fill="#ffb340"/><circle cx="150" cy="63" r="4" fill="#ff8a3d"/>' +
       '<circle cx="188" cy="56" r="5" fill="#ffd27a"/><circle cx="132" cy="64" r="3" fill="#ffe6ae"/>' +
+      '<g class="ing i1"><path d="M96 58 Q104 50 112 57 Q104 63 96 58Z" fill="#4fae62"/></g>' +
+      '<g class="ing i2"><path d="M168 62 Q178 54 186 61 Q177 68 168 62Z" fill="#e2483d"/></g>' +
+      '<g class="ing i3"><circle cx="140" cy="55" r="5" fill="#ffd27a"/><circle cx="140" cy="55" r="2.2" fill="#ff9d2e"/></g>' +
+      '<circle class="bubble b1" cx="122" cy="62" r="3" fill="rgba(255,230,174,.85)"/>' +
+      '<circle class="bubble b2" cx="176" cy="57" r="2.4" fill="rgba(255,230,174,.85)"/>' +
+      '<circle class="bubble b3" cx="152" cy="66" r="2" fill="rgba(255,230,174,.85)"/>' +
+      '<g class="ladle"><path d="M196 58 L238 14" stroke="#8a6a3a" stroke-width="7" stroke-linecap="round"/>' +
+      '<ellipse cx="192" cy="61" rx="15" ry="7" fill="#c9d4e0"/><ellipse cx="192" cy="59" rx="11" ry="4.5" fill="#8d9bb5"/></g>' +
       '<path class="steam" d="M112 44 Q104 30 114 18 Q122 8 116 -4" fill="none" stroke="rgba(255,243,218,.75)" stroke-width="5" stroke-linecap="round"/>' +
       '<path class="steam s2" d="M152 42 Q144 26 156 14 Q164 4 158 -6" fill="none" stroke="rgba(255,243,218,.6)" stroke-width="5" stroke-linecap="round"/>' +
       '<path class="steam s3" d="M190 44 Q182 30 192 18 Q200 8 194 -4" fill="none" stroke="rgba(255,243,218,.75)" stroke-width="5" stroke-linecap="round"/>' +
@@ -372,8 +462,10 @@ const Render = (() => {
       '<div class="game-sub">A roguelike deckbuilder. You run a night-market food stall: ' +
       "chain flavors in the Combo Pot, read picky customers' intents, pick your street — " +
       "and win over <b>The Critic</b> before your reputation runs out.</div>" +
-      '<div class="counts-strip">30 cards · 8 relics · 9 customers · 6 combo recipes · ' +
-      "5 street events · 8 streets · 3-phase boss</div>" +
+      '<div class="counts-strip">' + COUNTS.cards + " cards · " + COUNTS.relics +
+      " relics · " + COUNTS.customers + " customers · " + COUNTS.combos +
+      " combo recipes · " + COUNTS.events + " street events · " + COUNTS.streets +
+      " streets · 3-phase boss · daily seed · endless nights</div>" +
       '<div class="howto">' +
       '<div class="tip panel"><b>🔥 Stove flames = energy</b>Play dish &amp; prep cards each turn. ' +
       "Keys 1–9 play, Space ends the turn, click a customer to target them.</div>" +
@@ -381,9 +473,11 @@ const Render = (() => {
       "🌶️+🫒 Wok Fire, 🌿+🍋 Bright Broth, 🍯+💨 Caramel Glaze…</div>" +
       '<div class="tip panel"><b>🗺️ Eight streets</b>Branching map of fights, elites, shops, tea breaks ' +
       "and events. Grow and thin your deck; the run ends won or closed.</div></div>" +
-      '<button class="bigbtn" data-action="start">🍜 Open the stall!</button>' +
+      '<div class="title-btns"><button class="bigbtn" data-action="start">🍜 Open the stall!</button>' +
+      '<button class="ghostbtn daily-btn" data-action="daily">📅 Daily street</button></div>' +
       '<div class="seedline">Seed ' + s.seed + " · weather tonight: " + s.weather +
-      " · a fresh street every run</div></div>";
+      " · daily seed " + Engine.dailySeed() + " (same street for everyone today)" +
+      " · beat The Critic to unlock endless nights</div></div>";
   }
 
   function mapHTML(s) {
@@ -392,8 +486,9 @@ const Render = (() => {
     const labels = { battle: "Customers", elite: "Elite", event: "Event", shop: "Shop", rest: "Tea break", treasure: "Treasure", boss: "THE CRITIC" };
     const pos = (n) => {
       const rowCount = s.map[n.row].length;
-      const x = rowCount === 1 ? 54 : 29 + (n.col * 54) / (rowCount - 1);
-      const y = 90 - n.row * 11.2;
+      const x = rowCount === 1 ? 54 : rowCount === 2 ? 40 + n.col * 28
+        : 34 + (n.col * 40) / (rowCount - 1);
+      const y = n.row === 7 ? 11 : 90.5 - n.row * 11;
       return { x, y };
     };
     let links = "";
@@ -403,9 +498,14 @@ const Render = (() => {
         const m = s.map.flat().find((x) => x.id === id), b = pos(m);
         const live = s.at === n.id && open.includes(id);
         const walked = n.done && m.done;
-        links += '<line x1="' + a.x * 10 + '" y1="' + a.y * 10 + '" x2="' + b.x * 10 + '" y2="' + b.y * 10 + '" vector-effect="non-scaling-stroke" stroke="' +
-          (live ? "#ffb340" : walked ? "#ffd27a" : "rgba(255,243,218,.72)") + '" stroke-width="' +
-          (live ? 5 : walked ? 4 : 3) + '" stroke-dasharray="' + (live || walked ? "none" : "6 6") + '" stroke-linecap="round"/>';
+        const mx = (a.x + b.x) * 5, my = (a.y + b.y) * 5;
+        const bend = (b.x - a.x) * 1.6;
+        links += '<path d="M' + a.x * 10 + " " + a.y * 10 + " Q" + (mx + bend) + " " + my +
+          " " + b.x * 10 + " " + b.y * 10 + '" fill="none" vector-effect="non-scaling-stroke"' +
+          (live ? ' class="live-link"' : "") + ' stroke="' +
+          (live ? "#ffb340" : walked ? "#ffd27a" : "rgba(255,243,218,.6)") + '" stroke-width="' +
+          (live ? 5 : walked ? 4 : 2.6) + '" stroke-dasharray="' + (walked ? "none" : "7 7") +
+          '" stroke-linecap="round"/>';
       });
     });
     const nodes = s.map.flat().map((n) => {
@@ -421,14 +521,18 @@ const Render = (() => {
         (s.at === n.id ? '<div class="here">🧑‍🍳</div>' : "") +
         '<div class="disc">' + bossFace + "</div>" +
         '<div class="nlabel">' + (n.done ? "✓ " : "") + labels[n.kind] +
-        (n.kind === "boss" ? '<span class="boss-sub">118 appetite · 3 phases</span>' : "") +
+        (n.kind === "boss" ? '<span class="boss-sub">3 phases · one review</span>' : "") +
         "</div></div>";
     }).join("");
     const streetLabels = STREET_NAMES.map((name, row) =>
-      '<div class="street-label" style="top:' + (90 - row * 11.2) + '%">' +
+      '<div class="street-label" style="top:' + (90.5 - row * 11) + '%">' +
       (row + 1) + " · " + name + "</div>").join("");
     const here = s.map.flat().find((n) => n.id === s.at);
-    return '<div class="map-wrap"><div class="map-head">🗺️ Tonight\'s Streets — 8 streets to The Critic</div>' +
+    const night = s.loop ? "🌙 Endless Night " + (s.loop + 1) + " — appetites +" +
+        Math.round(s.loop * 35) + "%, intents +" + s.loop * 2
+      : s.daily ? "📅 Daily Street — seed " + s.seed : "🗺️ Tonight's Streets";
+    return '<div class="map-wrap"><div class="map-head">' + night +
+      " — 8 streets to The Critic</div>" +
       '<div class="map-sub">Street ' + ((here ? here.row : 0) + 1) + " of 8 · glowing lanterns are open. " +
       "📸 Elites drop relics · 🍵 tea breaks heal or thin your deck · 🛒 shops · ❓ events · 🧧 treasure</div>" +
       '<div class="map-board"><svg class="links" viewBox="0 0 1000 1000" preserveAspectRatio="none">' + links + "</svg>" +
@@ -547,7 +651,8 @@ const Render = (() => {
       '<div class="center-sub">A quiet stool, a pot of jasmine tea, steam curling into the lantern light. ' +
       "Reputation " + s.hp + "/" + s.maxHp + ".</div>" +
       '<div class="choice-list">' +
-      '<button class="choice" data-action="rest" data-index="0">🍵 Rest — heal 18 reputation</button>' +
+      '<button class="choice" data-action="rest" data-index="0">🍵 Rest — heal ' +
+      (s.relics.includes("porcelainSpoon") ? 26 : 18) + " reputation</button>" +
       '<button class="choice" data-action="rest" data-index="1">✂️ Sharpen the menu — remove a weak card (thin the deck)</button>' +
       '<button class="choice" data-action="rest" data-index="2">📖 Study recipes — gain a random card</button>' +
       "</div></div>";
@@ -560,19 +665,24 @@ const Render = (() => {
       boss: !!CUSTOMERS[id].boss, satisfied: !!happy,
     }, size);
     const cast = s.won
-      ? '<div class="end-cast"><div class="cast-face side">' + face("blogger", 168, true) +
+      ? '<div class="end-cast"><div class="cast-face side">' + face("blogger", 146, true) +
         '<div class="cast-name">💛 Food Blogger</div></div>' +
         '<div class="cast-stall">' + stallSVG() +
         '<div class="cast-name">🏆 LEGENDARY STALL</div></div>' +
-        '<div class="cast-face side">' + face("critic", 196, true) +
+        '<div class="cast-face side">' + face("critic", 170, true) +
         '<div class="cast-name">💛 THE CRITIC</div></div>' +
-        '<div class="cast-face side">' + face("twins", 168, true) +
+        '<div class="cast-face side">' + face("twins", 146, true) +
         '<div class="cast-name">💛 Skewer Twins</div></div></div>'
       : '<div class="end-cast"><div class="cast-stall dark">' + stallSVG() +
         '<div class="cast-name">🌑 SHUTTERS DOWN</div></div>' +
-        '<div class="cast-face side">' + face("critic", 196, false) +
+        '<div class="cast-face side">' + face("critic", 170, false) +
         '<div class="cast-name">✒️ THE CRITIC</div></div></div>';
-    return '<div class="center-wrap end-wrap">' +
+    const confetti = s.won ? '<div class="confetti" aria-hidden="true">' +
+      Array.from({ length: 22 }, (_, i) =>
+        '<span style="left:' + ((i * 47) % 100) + "%;animation-delay:" +
+        ((i % 7) * 0.45) + "s;animation-duration:" + (3.4 + (i % 5) * 0.7) +
+        's">' + ["💛", "✨", "🏮", "⭐"][i % 4] + "</span>").join("") + "</div>" : "";
+    return '<div class="center-wrap end-wrap">' + confetti +
       '<div class="stars">' + stars + "</div>" + cast +
       '<div class="center-title">' + (s.won ? "THE CRITIC IS DELIGHTED!" : "THE STALL GOES DARK…") + "</div>" +
       '<div class="center-sub">' + (s.won
@@ -585,9 +695,16 @@ const Render = (() => {
       '<div class="stat-card panel"><div class="num">' + s.deck.length + '</div><div class="lab">Deck size</div></div>' +
       '<div class="stat-card panel"><div class="num">🪙 ' + s.gold + '</div><div class="lab">Gold left</div></div>' +
       "</div>" +
-      '<button class="bigbtn" data-action="restart">🏮 Open again tomorrow night</button>' +
-      '<div class="seedline">Seed ' + s.seed + " · " + s.cardsPlayed + " cards played · " + s.turnCount +
-      " turns · 30 cards · 8 relics · 6 combos · 8 streets</div></div>";
+      '<div class="title-btns">' +
+      (s.won ? '<button class="bigbtn" data-action="endless">🌙 Endless night ' +
+        (s.loop + 2) + " — hungrier streets</button>" : "") +
+      '<button class="' + (s.won ? "ghostbtn daily-btn" : "bigbtn") +
+      '" data-action="restart">🏮 Open again tomorrow night</button></div>' +
+      '<div class="seedline">Seed ' + s.seed + (s.daily ? " (daily)" : "") + " · " +
+      s.cardsPlayed + " cards played · " + s.turnCount + " turns · night " +
+      (s.loop + 1) + " · " + COUNTS.cards + " cards · " + COUNTS.relics +
+      " relics · " + COUNTS.customers + " customers · " + COUNTS.combos +
+      " combos · " + COUNTS.streets + " streets</div></div>";
   }
 
   const SCREENS = { title: titleHTML, map: mapHTML, battle: battleHTML, reward: rewardHTML,
@@ -623,6 +740,22 @@ const Render = (() => {
     box.appendChild(el);
     setTimeout(() => el.remove(), 1100);
   }
+  // Spark burst from an element's centre (combo ignitions).
+  function burst(anchor) {
+    const box = $("#floaters"), r = anchor.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height * 0.38;
+    for (let i = 0; i < 16; i++) {
+      const el = document.createElement("div");
+      el.className = "spark";
+      el.textContent = ["✨", "🔥", "⭐"][i % 3];
+      const ang = (i / 16) * Math.PI * 2, dist = 74 + (i % 4) * 26;
+      el.style.left = cx + "px"; el.style.top = cy + "px";
+      el.style.setProperty("--dx", Math.cos(ang) * dist + "px");
+      el.style.setProperty("--dy", Math.sin(ang) * dist * 0.72 - 34 + "px");
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 850);
+    }
+  }
   function playFx(s) {
     const events = s.fx.splice(0, s.fx.length);
     events.forEach((e, i) => {
@@ -632,7 +765,10 @@ const Render = (() => {
         else if (e.type === "combo") {
           banner(e.icon + " " + e.name + "!");
           const wok = document.querySelector(".wok");
-          if (wok) { wok.classList.remove("flare"); void wok.offsetWidth; wok.classList.add("flare"); }
+          if (wok) {
+            wok.classList.remove("flare"); void wok.offsetWidth; wok.classList.add("flare");
+            burst(wok);
+          }
           Audio2.combo();
         }
         else if (e.type === "shake") {
@@ -669,10 +805,19 @@ const Render = (() => {
       "<p><b>Battle:</b> each turn you have 🔥 stove flames (energy) and draw 5 cards. " +
       "Dishes deal satisfaction to a customer's 🍽️ appetite; prep cards give 🛡️ Awning (block). " +
       "The pill above each customer is their <b>next intent</b> — plan around it! Click a customer to target them.</p>" +
-      "<p><b>Combo Pot:</b> flavors played this turn collect in the pot. A pairing flavor ignites a recipe: " +
+      "<p><b>Combo Pot:</b> flavors played this turn collect in the pot. A pairing flavor ignites one of " +
+      COUNTS.combos + " recipes: " +
       "🌶️ Chili + 🫒 Oil = <b>Wok Fire</b> (8 to all), 🌿 Herb + 🍋 Sour = <b>Bright Broth</b> (heal + draw), " +
       "🍯 Sweet + 💨 Smoke = <b>Caramel Glaze</b> (block + flame), 🌶️+🍯 <b>Sweet Heat</b>, 🫒+💨 <b>Char &amp; Sizzle</b>, " +
-      "🌿+🍯 <b>Garden Dessert</b>. Each pair fires once per turn; leftover flavors stay in the pot.</p>" +
+      "🌿+🍯 <b>Garden Dessert</b>, 🌶️+💨 <b>Smoked Chili</b> (Full to all), 🫒+🌿 <b>Herb Oil</b>, " +
+      "🍋+🍯 <b>Sweet &amp; Sour</b>, 🌿+💨 <b>Tea-Smoked</b> (Sour to all). " +
+      "Each pair fires once per turn; leftover flavors stay in the pot.</p>" +
+      "<p><b>Content:</b> " + COUNTS.cards + " cards (" + COUNTS.recipes + " recipes + " +
+      COUNTS.junk + " junk), " + COUNTS.relics + " relics, " + COUNTS.customers +
+      " customers (" + COUNTS.elites + " elites + The Critic), " + COUNTS.events +
+      " street events. <b>Daily street</b> uses today's date as the seed — the same map for everyone. " +
+      "Beat The Critic and <b>endless nights</b> reopen the market hungrier: +35% appetite and " +
+      "+2 intent damage per loop, same deck and relics.</p>" +
       "<p><b>Statuses:</b> 🍋 Sour = takes +50% satisfaction, 😮‍💨 Full = deals 25% less, 🍽️⬆ = hungrier (hits harder). " +
       "Junk cards clog your hand — thin them at tea breaks and shops.</p>" +
       "<p><b>Map:</b> choose glowing streets. 📸 Elites drop stall upgrades, 🛒 shops sell cards, " +
