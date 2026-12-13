@@ -642,3 +642,90 @@ html { background: #10142e; }
 @media (max-width: 700px) {
   .map-board { width: calc(100% - 52px); }
 }
+/* v11 presentation: bigger silhouettes, vignette, codex proof screen */
+.battle { position: relative; }
+.arena { position: relative; background: radial-gradient(ellipse 62% 88% at 50% 42%, rgba(255,170,60,.14), transparent 62%), radial-gradient(ellipse 120% 105% at 50% 45%, transparent 58%, rgba(4,4,16,.55) 100%); border-radius: 22px; }
+.keeper .stall-art svg { width: 206px; }
+.wok, .wok svg { width: 238px; }
+.heat-gauge { width: 238px; }
+.chain-pill { max-width: 300px; }
+.customer .face svg { width: 132px; height: 132px; }
+.customer.boss-customer { width: 340px; }
+.customer.boss-customer .face svg { width: 196px; height: 196px; }
+.customer.boss-customer .target-tag { top: 206px; }
+.customer.boss-customer .cname { font-size: 24px; letter-spacing: .4px; }
+.freeze-banner { left: 50%; top: 16%; font-size: 34px; }
+.codex-box { max-width: 1210px; padding: 16px 22px; }
+.codex-box h2 { margin-bottom: 4px; }
+.codex-head { font-weight: 900; color: #ffe6ae; margin: 10px 0 5px; font-size: 15px; }
+.codex-head .ic { width: 17px; height: 17px; vertical-align: -3px; }
+.codex-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 7px; }
+.codex-tile { position: relative; background: linear-gradient(180deg, #fff6df, #f3dfae); color: #38220a; border-radius: 10px; padding: 5px 4px 4px; text-align: center; box-shadow: 0 5px 12px rgba(0,0,0,.45); }
+.codex-tile.rarity-rare { outline: 2px solid #ffb340; }
+.codex-tile.rarity-junk { filter: grayscale(.7); opacity: .75; }
+.codex-cost { position: absolute; left: -4px; top: -6px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffd27a, #e07b1e); color: #fff; font-weight: 900; font-size: 13px; line-height: 22px; box-shadow: 0 3px 7px rgba(0,0,0,.5); }
+.codex-art svg { width: 100%; height: 44px; }
+.codex-name { font-weight: 900; font-size: 11px; line-height: 1.12; min-height: 24px; }
+.codex-meta { font-size: 9.5px; font-weight: 800; opacity: .75; text-transform: capitalize; }
+.codex-meta .ic { width: 11px; height: 11px; vertical-align: -1px; }
+.codex-forms { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 12px; }
+.codex-forms-label { font-weight: 900; color: #ffe6ae; max-width: 250px; font-size: 15px; line-height: 1.35; }
+.codex-form .card { width: 132px; height: 188px; cursor: default; }
+@media (max-width: 900px) { .codex-grid { grid-template-columns: repeat(6, 1fr); } .customer.boss-customer { width: 250px; } .customer.boss-customer .face svg { width: 150px; height: 150px; } .customer.boss-customer .target-tag { top: 160px; } }
+@media (max-width: 700px) { .keeper .stall-art svg { width: 92px; } .wok, .wok svg, .heat-gauge { width: 146px; } .customer .face svg { width: 96px; height: 96px; } .customer.boss-customer { width: 190px; } .customer.boss-customer .face svg { width: 116px; height: 116px; } .customer.boss-customer .target-tag { top: 126px; } .codex-grid { grid-template-columns: repeat(4, 1fr); } .codex-forms { flex-wrap: wrap; } }
+/* v11b: keep boss intent on-screen, topbar fits 1280, codex fits one screen */
+.customer.boss-customer .face svg { width: 164px; height: 164px; }
+.customer.boss-customer .target-tag { top: 174px; }
+.freeze-banner { left: 41%; top: 22%; font-size: 31px; }
+@media (max-width: 1320px) { #topbar .sauce-stat, #topbar .weather-stat { display: none; } #topbar .relics .relic-mini:nth-child(n+7) { display: none; } }
+.codex-box { padding: 12px 18px; }
+.codex-box .deck-summary { font-size: 13px; line-height: 1.35; }
+.codex-head { margin: 7px 0 4px; font-size: 13.5px; }
+.codex-grid { grid-template-columns: repeat(12, 1fr); gap: 6px; }
+.codex-art svg { height: 34px; }
+.codex-name { font-size: 10px; min-height: 21px; }
+.codex-meta { font-size: 9px; }
+.codex-forms { margin-top: 9px; gap: 8px; flex-wrap: wrap; }
+.codex-forms-label { font-size: 13.5px; max-width: none; }
+.codex-form-chip { background: rgba(255,243,218,.12); border: 1.5px solid rgba(255,179,64,.55); border-radius: 999px; padding: 4px 11px; font-size: 12.5px; font-weight: 700; }
+.codex-form-chip b { color: #ffe6ae; }
+.codex-arrow { color: var(--amber); font-weight: 900; }
+@media (max-width: 900px) { .codex-grid { grid-template-columns: repeat(6, 1fr); } .customer.boss-customer .face svg { width: 140px; height: 140px; } .customer.boss-customer .target-tag { top: 150px; } }
+@media (max-width: 700px) { .codex-grid { grid-template-columns: repeat(4, 1fr); } .customer.boss-customer .face svg { width: 116px; height: 116px; } .customer.boss-customer .target-tag { top: 126px; } }
+.customer.boss-customer .face svg { width: 150px; height: 150px; }
+.customer.boss-customer .target-tag { top: 160px; }
+.customer.boss-customer .intent { margin-bottom: 0; }
+.customer.boss-customer .ctitle { font-size: 12.5px; }
+@media (max-width: 900px) { .customer.boss-customer .face svg { width: 132px; height: 132px; } .customer.boss-customer .target-tag { top: 142px; } }
+@media (max-width: 700px) { .customer.boss-customer .face svg { width: 116px; height: 116px; } .customer.boss-customer .target-tag { top: 126px; } }
+.card { height: 214px; }
+.hand { min-height: 220px; }
+.customer.boss-customer .face svg { width: 140px; height: 140px; }
+.customer.boss-customer .target-tag { top: 150px; }
+.codex-box h2 { font-size: 23px; }
+.codex-box .deck-summary { font-size: 12px; }
+.codex-head { margin: 5px 0 3px; font-size: 12.5px; }
+.codex-tile { padding: 3px 3px 2px; }
+.codex-art svg { height: 25px; }
+.codex-name { font-size: 9.5px; min-height: 18px; }
+.codex-meta { font-size: 8.5px; }
+.codex-forms { margin-top: 7px; }
+.codex-form-chip { font-size: 11.5px; padding: 3px 9px; }
+.codex-box .bigbtn { padding: 8px 28px; font-size: 17px; }
+@media (max-width: 900px) { .customer.boss-customer .face svg { width: 126px; height: 126px; } .customer.boss-customer .target-tag { top: 136px; } }
+@media (max-width: 700px) { .customer.boss-customer .face svg { width: 116px; height: 116px; } .customer.boss-customer .target-tag { top: 126px; } }
+.codex-box { padding: 10px 16px; }
+.codex-box h2 { font-size: 21px; margin-bottom: 2px; }
+.codex-box .deck-summary { font-size: 11.5px; line-height: 1.3; }
+.codex-head { margin: 4px 0 2px; font-size: 12px; }
+.codex-grid { gap: 5px; }
+.codex-art svg { height: 20px; }
+.codex-name { font-size: 9px; min-height: 15px; }
+.codex-meta { font-size: 8px; }
+.codex-cost { width: 19px; height: 19px; line-height: 19px; font-size: 11px; }
+.codex-forms { margin-top: 6px; }
+.codex-forms-label { font-size: 12px; }
+.codex-form-chip { font-size: 10.5px; padding: 2px 8px; }
+.codex-box .bigbtn { padding: 6px 24px; font-size: 15px; }
+
+#overlay { padding: 10px; }
